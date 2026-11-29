@@ -64,6 +64,7 @@ const GROUPS = [
   {key: 'graph',    name: 'Graph & Grid',            desc: 'grid DFS, union-find',                        c: '#e11d48', soft: '#ffe4e6'},
   {key: 'heap',     name: 'Heap / Priority Queue',   desc: 'always take the smallest next',               c: '#f59e0b', soft: '#fef3c7'},
   {key: 'bits',     name: 'Bits & Math',             desc: 'binary arithmetic, bit shifts',               c: '#64748b', soft: '#f1f5f9'},
+  {key: 'sort',     name: 'Sorting & Counting',      desc: 'sort first, then one greedy pass',            c: '#db2777', soft: '#fce7f3'},
 ];
 
 const PROBLEMS = [
@@ -95,6 +96,8 @@ const PROBLEMS = [
   // Bits & Math
   {n: 67, title: 'Add Binary', slug: 'add-binary', g: 'bits', tech: 'Column addition from the right, with a carry', tags: ['string', 'math']},
   {n: 190, title: 'Reverse Bits', slug: 'reverse-bits', g: 'bits', tech: 'Pop from the right of n, push onto the right of result', tags: ['bit shift']},
+  // Sorting & Counting
+  {n: 274, title: 'H-Index', slug: 'h-index', g: 'sort', tech: 'Sort descending, then grow h', tags: ['sorting', 'array', 'greedy']},
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

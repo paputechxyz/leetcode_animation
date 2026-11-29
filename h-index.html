@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>274. H-Index — Sort Descending Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #chart{width:100%;height:380px;display:block}
+  .grid{stroke:#eee9df;stroke-width:1}
+  .axis{stroke:#a8a29e;stroke-width:2}
+  .tick{font:11px Menlo,monospace;fill:#a8a29e}
+  .xl{font:12px Menlo,monospace;fill:var(--muted);text-anchor:middle}
+  .xl.cur{fill:#b45309;font-weight:700}
+  .bar{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .35s}
+  .bar.cur{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .bar.ok{fill:var(--green-soft);stroke:var(--green)}
+  .bar.bad{fill:var(--red-soft);stroke:var(--red);stroke-width:3}
+  .bar.skip{fill:var(--gray-soft);stroke:var(--gray)}
+  .bval{font:700 14px Menlo,monospace;text-anchor:middle;fill:var(--ink)}
+  .bval.ok{fill:#166534}.bval.bad{fill:var(--red)}.bval.skip{fill:#94a3b8}
+  .stair{fill:none;stroke:#c4b5fd;stroke-width:2;stroke-dasharray:6 5}
+  .need{stroke:var(--amber);stroke-width:3;stroke-dasharray:6 4}
+  .needt{font:700 11px Menlo,monospace;fill:#b45309}
+  .hsq{fill:rgba(22,163,74,.13);stroke:var(--green);stroke-width:2.5;stroke-dasharray:7 4}
+  .hsqt{font:700 13px Menlo,monospace;fill:#166534}
+  .clip{font:700 11px Menlo,monospace;fill:#78716c;text-anchor:middle}
+  .phase{font:600 12px sans-serif;fill:var(--muted)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-seen::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-red::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-hidden::before{background:var(--gray-soft);border-color:var(--gray)!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+  .lg-stair::before{background:#fff;border-color:#c4b5fd!important;border-style:dashed!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.num{color:#c2410c}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 84px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+  .sub{font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  .sub:first-of-type{margin-top:0}
+  .arr{display:flex;gap:6px;flex-wrap:wrap}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .cell .v{min-width:42px;height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:#fff;border:2px solid #cbd5e1;transition:all .25s}
+  .cell .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .cell .p{font:700 12px Menlo,monospace;color:#b45309;height:15px}
+  .cell.cur .v{background:var(--amber-soft);border-color:var(--amber);box-shadow:0 0 0 4px #fde68a}
+  .cell.ok .v{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .cell.bad .v{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+  .cell.skip .v{background:var(--gray-soft);border-color:var(--gray-soft);color:#b6bfcb}
+  .cell.orig .v{border-style:dashed;color:#78716c}
+  .vars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .var{border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
+  .var .k{font:11px Menlo,monospace;color:var(--muted)}
+  .var .val{font:700 20px Menlo,monospace}
+  .var.h .val{color:var(--green)}
+  .var.chg{border-color:var(--amber);background:#fffbeb;animation:pop .3s}
+  .cmp{margin-top:12px;font-size:14px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;min-height:36px}
+  .cmp .yes{color:var(--green);font-weight:700}
+  .cmp .no{color:var(--red);font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:240px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>274. H-Index — Sort descending, then grow h</h1>
+  <p>Sort citations from most to least cited. Paper number <b>i + 1</b> in that order keeps h growing only if it has at least <b>i + 1</b> citations. The first paper that falls short ends the search.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Citations per paper <span style="text-transform:none;letter-spacing:0">(green square = the h × h block that fits under the bars)</span></h2>
+    <svg id="chart"></svg>
+    <div class="legend">
+      <span class="lg-new">not checked yet</span>
+      <span class="lg-active">current paper</span>
+      <span class="lg-seen">c ≥ i + 1 → h grows</span>
+      <span class="lg-red">c &lt; i + 1 → break</span>
+      <span class="lg-hidden">never checked (after break)</span>
+      <span class="lg-stair">needed: i + 1 citations</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Why sort descending?</b> After sorting, the first i + 1 papers are the i + 1 most-cited ones. If paper i (0-based)
+      has <code>c ≥ i + 1</code> citations, then every paper before it has at least that many too. So there are
+      <b>i + 1 papers with ≥ i + 1 citations</b>, and h = i + 1 works.<br>
+      <b>Why stop at the first failure?</b> The needed count <code>i + 1</code> only goes up while <code>c</code> only goes down,
+      so once a paper falls short, every later one does too.<br>
+      <b>The picture:</b> h is the side of the biggest square that fits under the sorted bars, where the bars cross the dashed staircase.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n log n)</span>
+        <span class="cxw">Sorting the n papers dominates. The loop then checks each paper at most once, O(n), and often stops early at the first paper below the staircase.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw">The loop only uses <code>h</code>, <code>i</code> and <code>c</code>: O(1). Python's in-place Timsort can use up to about n/2 extra slots while merging, so O(n) in the worst case.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel">
+      <div class="sub" id="arrTitle"><code>citations</code></div>
+      <div class="arr" id="arr"></div>
+      <div class="cmp" id="cmp"></div>
+    </div>
+    <div class="panel">
+      <div class="sub">variables</div>
+      <div class="vars" id="vars"></div>
+      <div id="answer"></div>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">citations:</label>
+    <input type="text" id="input" value="[3,0,6,1,5]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[3,0,6,1,5]">#1 (→ 3)</button>
+    <button class="preset" data-t="[1,3,1]">#2 (→ 1)</button>
+    <button class="preset" data-t="[4,4,4,4,4,4]">[4,4,4,4,4,4] (→ 4)</button>
+    <button class="preset" data-t="[10,8,5,4,3]">[10,8,5,4,3] (→ 4)</button>
+    <button class="preset" data-t="[9,9,9]">[9,9,9] (→ 3, no break)</button>
+    <button class="preset" data-t="[0,0]">[0,0] (→ 0)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">hIndex</span>(self, citations: <span class="ty">list</span>[<span class="ty">int</span>]) -> <span class="ty">int</span>:`,
+  `        citations.sort(reverse=<span class="bool">True</span>)`,
+  `        h = <span class="num">0</span>`,
+  `        <span class="kw">for</span> i, c <span class="kw">in</span> enumerate(citations):`,
+  `            <span class="kw">if</span> c >= i + <span class="num">1</span>:`,
+  `                h = i + <span class="num">1</span>`,
+  `            <span class="kw">else</span>:`,
+  `                <span class="kw">break</span>`,
+  `        <span class="kw">return</span> h`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let steps = [], idx = 0, timer = null;
+
+function parse(str) {
+  const arr = JSON.parse(str.trim().startsWith('[') ? str : '[' + str + ']');
+  if (!Array.isArray(arr) || !arr.length || arr.some(v => !Number.isInteger(v) || v < 0)) throw new Error('expected a non-empty list of non-negative integers');
+  if (arr.length > 12) throw new Error('use at most 12 papers here so the bars stay readable');
+  if (arr.some(v => v > 1000)) throw new Error('LeetCode limits citations to 1000');
+  return arr;
+}
+
+function simulate(input) {
+  const out = [];
+  const orig = [...input];
+  let citations = [...input], h = 0, sorted = false;
+  const status = Array(input.length).fill('');   // '', 'ok', 'bad', 'skip'
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, citations: [...citations], orig, sorted, h, status: [...status], ...extra
+  });
+
+  snap(2, `Input: <b>${JSON.stringify(orig)}</b> — ${orig.length} paper${orig.length === 1 ? '' : 's'}, in the order given.`);
+  citations.sort((a, b) => b - a); sorted = true;
+  snap(3, `<b>citations.sort(reverse=True)</b> → <b>${JSON.stringify(citations)}</b>. Now the most-cited paper comes first, so position i + 1 counts "how many papers have at least this many citations".`);
+  snap(4, `<b>h = 0</b>. With no papers checked yet, the best h we can promise is 0.`, {changed: 'h'});
+
+  let broke = false;
+  for (let i = 0; i < citations.length; i++) {
+    const c = citations[i];
+    snap(5, `Next paper: <b>i = ${i}</b>, <b>c = ${c}</b>. For h to reach <b>${i + 1}</b>, this paper (and every one before it) needs at least ${i + 1} citation${i ? 's' : ''}.`,
+      {i, c, cur: i});
+    if (c >= i + 1) {
+      status[i] = 'ok';
+      snap(6, `${c} ≥ ${i + 1} ✓ — papers 1..${i + 1} all have at least ${i + 1} citation${i ? 's' : ''}.`, {i, c, cur: i, cmp: {c, need: i + 1, yes: true}});
+      h = i + 1;
+      snap(7, `<b>h = ${h}</b>. The green square grows to ${h} × ${h}.`, {i, c, cur: i, changed: 'h', cmp: {c, need: i + 1, yes: true}});
+    } else {
+      status[i] = 'bad';
+      for (let j = i + 1; j < citations.length; j++) status[j] = 'skip';
+      snap(6, `${c} &lt; ${i + 1} ✗ — this paper has fewer than ${i + 1} citations, so h can't be ${i + 1}.`, {i, c, cur: i, cmp: {c, need: i + 1, yes: false}});
+      snap(9, `<b>break</b>. Later papers have even fewer citations (≤ ${c}) but would need even more (≥ ${i + 2}), so none of them can help.` +
+        (i + 1 < citations.length ? ` Skipping ${citations.length - i - 1} paper${citations.length - i - 1 === 1 ? '' : 's'}.` : ''),
+        {i, c, cur: i, cmp: {c, need: i + 1, yes: false}});
+      broke = true;
+      break;
+    }
+  }
+  snap(10, (broke ? '' : `Every paper passed, so the loop ran to the end. `) + `Return <b>h = ${h}</b>: ${h} paper${h === 1 ? ' has' : 's have'} at least ${h} citation${h === 1 ? '' : 's'} each.`,
+    {final: true});
+  return out;
+}
+
+const W = 640, H = 380, L = 46, Rm = 16, T = 28, B = 40;
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const arr = s.sorted ? s.citations : s.orig;
+  const n = arr.length, maxC = Math.max(...arr);
+  const yMax = Math.max(n, Math.min(maxC, 2 * n + 2)) + 1;
+  const plotH = H - T - B, plotW = W - L - Rm;
+  const colW = plotW / n, bw = Math.min(64, colW * 0.62);
+  const Y = v => T + plotH - (Math.min(v, yMax) / yMax) * plotH;
+  const cx = i => L + colW * (i + 0.5);
+  const tickStep = yMax <= 14 ? 1 : yMax <= 30 ? 2 : 5;
+
+  let g = '';
+  for (let v = 0; v <= yMax; v += tickStep) {
+    g += `<line class="grid" x1="${L}" x2="${W - Rm}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  }
+  g += `<text class="phase" x="${L}" y="16">${s.sorted ? 'sorted, most cited first' : 'original order (not sorted yet)'}</text>`;
+  // h square
+  if (s.sorted && s.h > 0) {
+    const x0 = L, x1 = L + colW * s.h;
+    g += `<rect class="hsq" x="${x0}" y="${Y(s.h)}" width="${x1 - x0}" height="${Y(0) - Y(s.h)}"/>`;
+    g += `<text class="hsqt" x="${x0 + 6}" y="${Y(s.h) - 6}">h = ${s.h}</text>`;
+  }
+  // bars
+  arr.forEach((v, i) => {
+    let cls = s.sorted ? s.status[i] : '';
+    if (s.cur === i && !s.cmp) cls = 'cur';
+    if (s.cur === i && s.cmp) cls = s.cmp.yes ? 'ok' : 'bad';
+    const top = Y(v), x = cx(i) - bw / 2;
+    const hgt = Math.max(Y(0) - top, 0);
+    g += `<rect class="bar ${cls} ${s.cur === i ? 'cur' : ''}" x="${x}" y="${top}" width="${bw}" height="${hgt || 2}" rx="4" ${hgt ? '' : `transform="translate(0,-2)"`}/>`;
+    if (v > yMax) g += `<text class="clip" x="${cx(i)}" y="${top + 16}">↑</text>`;
+    g += `<text class="bval ${cls}" x="${cx(i)}" y="${top - 7}">${v}</text>`;
+    g += `<text class="xl ${s.cur === i ? 'cur' : ''}" x="${cx(i)}" y="${H - B + 18}">${s.sorted ? 'i=' + i : '#' + (i + 1)}</text>`;
+  });
+  // staircase: y = i + 1 over column i
+  if (s.sorted) {
+    let d = `M ${L} ${Y(1)}`;
+    for (let i = 0; i < n; i++) {
+      d += ` L ${L + colW * (i + 1)} ${Y(i + 1)}`;
+      if (i + 1 < n) d += ` L ${L + colW * (i + 1)} ${Y(i + 2)}`;
+    }
+    g += `<path class="stair" d="${d}"/>`;
+    if (s.cur !== undefined && !s.final) {
+      const yy = Y(s.cur + 1);
+      g += `<line class="need" x1="${cx(s.cur) - bw / 2 - 8}" x2="${cx(s.cur) + bw / 2 + 8}" y1="${yy}" y2="${yy}"/>`;
+      g += `<text class="needt" x="${cx(s.cur) + bw / 2 + 10}" y="${yy + 4}">need ${s.cur + 1}</text>`;
+    }
+  }
+  g += `<line class="axis" x1="${L}" x2="${W - Rm}" y1="${Y(0)}" y2="${Y(0)}"/><line class="axis" x1="${L}" x2="${L}" y1="${T - 6}" y2="${Y(0)}"/>`;
+  const svg = document.getElementById('chart');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+
+  // array
+  document.getElementById('arrTitle').innerHTML = s.sorted ? '<code>citations</code> (sorted, descending)' : '<code>citations</code> (input order)';
+  document.getElementById('arr').innerHTML = arr.map((v, i) => {
+    let cls = s.sorted ? s.status[i] : 'orig';
+    if (s.cur === i && !s.final) cls = s.cmp ? (s.cmp.yes ? 'ok' : 'bad') : 'cur';
+    return `<div class="cell ${cls}"><span class="p">${s.cur === i && !s.final ? 'i ↓' : ''}</span><span class="v">${v}</span><span class="ix">[${i}]</span></div>`;
+  }).join('');
+  document.getElementById('cmp').innerHTML = s.cmp
+    ? `c (${s.cmp.c}) >= i + 1 (${s.cmp.need}) ? ${s.cmp.yes ? '<span class="yes">True → h = ' + s.cmp.need + '</span>' : '<span class="no">False → break</span>'}`
+    : '<span style="color:#a8a29e">c >= i + 1 ?</span>';
+
+  // vars
+  const show = v => v === undefined ? '–' : v;
+  document.getElementById('vars').innerHTML = [
+    ['i', show(s.i), ''], ['c', show(s.c), ''], ['i + 1', s.i === undefined ? '–' : s.i + 1, ''], ['h', s.line >= 4 ? s.h : '–', 'h']
+  ].map(([k, v, c]) => `<div class="var ${c} ${s.changed === 'h' && k === 'h' ? 'chg' : ''}"><div class="k">${k}</div><div class="val">${v}</div></div>`).join('');
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return ${s.h}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let list;
+  try { list = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>[3,0,6,1,5]</code>.`;
+    return;
+  }
+  steps = simulate(list);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
