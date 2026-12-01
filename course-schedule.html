@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>207. Course Schedule — Kahn's Topological Sort Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #gSvg{width:100%;height:400px;display:block}
+  .edge{fill:none;stroke:#94a3b8;stroke-width:2.5}
+  .edge.new{stroke:var(--amber);stroke-width:4}
+  .edge.used{stroke:#e2e8f0;stroke-width:2;stroke-dasharray:5 5}
+  .edge.cur{stroke:var(--amber);stroke-width:5}
+  .edge.stuck{stroke:var(--red);stroke-width:3.5}
+  .node circle.body{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
+  .node text.lbl{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+  .node.queued circle.body{fill:var(--blue-soft);stroke:var(--blue)}
+  .node.taken circle.body{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .node.taken text.lbl{fill:#166534}
+  .node.stuck circle.body{fill:var(--red-soft);stroke:var(--red);stroke-width:4}
+  .node.stuck text.lbl{fill:#9f1239}
+  .node.active circle.body{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .deg circle{fill:#fff;stroke:#94a3b8;stroke-width:1.5}
+  .deg text{font:700 11px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#57534e}
+  .deg.zero circle{fill:var(--green-soft);stroke:var(--green)}
+  .deg.zero text{fill:#166534}
+  .deg.hot circle{fill:var(--amber);stroke:#b45309}
+  .deg.hot text{fill:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-seen::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-rej::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+  .lg-used::before{background:#fff;border-color:#e2e8f0!important;border-style:dashed!important;border-radius:2px!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:18px}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .rows{display:flex;flex-direction:column;gap:4px}
+  .row{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;border:1px solid transparent;min-height:32px}
+  .row .lbl{font:600 12.5px Menlo,monospace;color:var(--muted);min-width:70px}
+  .row.cur{background:var(--amber-soft);border-color:var(--amber)}
+  .row.cur .lbl{color:#b45309}
+  .row.done .lbl{color:#c0b9ae}
+  .c{min-width:26px;height:24px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font:700 13px Menlo,monospace;background:#f8fafc;border:2px solid var(--line)}
+  .c.cok{background:var(--amber-soft);border-color:var(--amber)}
+  .c.past{opacity:.45}
+  .c.add{background:var(--amber-soft);border-color:var(--amber);animation:pop .35s}
+  .arr{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:56px}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .cell .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .cell .v{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:#fff;border:2px solid #94a3b8}
+  .cell.zero .v{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .cell.hot .v{background:var(--amber-soft);border-color:var(--amber);animation:pop .35s;box-shadow:0 0 0 4px #fde68a}
+  .cell.stuck .v{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  .q{display:flex;gap:6px;align-items:center;min-height:48px;flex-wrap:wrap}
+  .q .tag{font:11px Menlo,monospace;color:var(--muted)}
+  .q .qc{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:var(--blue-soft);border:2px solid var(--blue);color:#1e40af}
+  .q .qc.new{animation:pop .35s;box-shadow:0 0 0 4px #bfdbfe}
+  .q .qc.out{background:var(--amber-soft);border-color:var(--amber);color:#b45309;border-style:dashed}
+  .vars{font:14px Menlo,monospace;margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  .vars b{font-size:18px}
+  .vars .bump{color:var(--green);animation:pop .35s;display:inline-block}
+  .taken{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .taken .c{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;animation:pop .4s}
+  .answer.yes{background:var(--green-soft);border:2px solid var(--green);color:#166534}
+  .answer.no{background:var(--red-soft);border:2px solid var(--red);color:#9f1239}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:400px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>207. Course Schedule — Kahn's topological sort (BFS on in-degrees)</h1>
+  <p>Repeatedly take a course with <b>no prerequisites left</b> and cross it off its dependents' lists. If a cycle exists, its courses never reach in-degree 0, so <b>taken &lt; numCourses</b>.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Course graph <span style="text-transform:none;letter-spacing:0">(arrow pre → course; badge = in-degree, prerequisites still not taken)</span></h2>
+    <svg id="gSvg"></svg>
+    <div class="legend">
+      <span class="lg-new">waiting on prerequisites</span>
+      <span class="lg-stack">in the queue (ready)</span>
+      <span class="lg-active">being taken now</span>
+      <span class="lg-seen">taken</span>
+      <span class="lg-used">edge already used</span>
+      <span class="lg-rej">stuck in / behind a cycle</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>In-degree = prerequisites not yet taken.</b> A course with in-degree 0 can be taken right now, so it goes into the queue.<br>
+      <b>Taking a course</b> removes its outgoing edges: every dependent's in-degree drops by 1, and any that hit 0 become ready.<br>
+      <b>Why it detects cycles:</b> each course on a cycle waits on another course on the same cycle, so none of them ever reaches 0.
+      The queue empties early and <code>taken &lt; numCourses</code>.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(V+E)</span>
+        <span class="cxw">V = numCourses, E = len(prerequisites). Building the graph touches every edge once; each course is queued and popped at most once, and each edge is relaxed once when its source course is taken.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(V+E)</span>
+        <span class="cxw">The adjacency list stores all E edges plus V list heads; <code>indegree</code> and the queue hold at most V entries each.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2><code>graph</code> (pre → courses it unlocks)</h2><div class="rows" id="adj"></div></div>
+    <div class="panel"><h2><code>indegree</code> (index = course)</h2><div class="arr" id="deg"></div></div>
+    <div class="panel"><h2><code>queue</code> &amp; <code>taken</code></h2><div class="q" id="queue"></div><div class="vars" id="vars"></div><div class="taken" id="takenList"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">numCourses, prerequisites:</label>
+    <input type="text" id="input" value="6, [[1,0],[2,0],[3,1],[3,2],[4,3],[5,4],[4,5]]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="2, [[1,0]]">#1 (→ true)</button>
+    <button class="preset" data-t="2, [[1,0],[0,1]]">#2 (→ false)</button>
+    <button class="preset" data-t="6, [[1,0],[2,0],[3,1],[3,2],[4,3],[5,3]]">no cycle (→ true)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">from</span> collections <span class="kw">import</span> deque`,
+  ``,
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">canFinish</span>(self, numCourses: <span class="ty">int</span>, prerequisites: <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]]) -> <span class="ty">bool</span>:`,
+  `        graph = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(numCourses)]`,
+  `        indegree = [<span class="bool">0</span>] * numCourses`,
+  `        <span class="kw">for</span> course, pre <span class="kw">in</span> prerequisites:`,
+  `            graph[pre].append(course)`,
+  `            indegree[course] += <span class="bool">1</span>`,
+  ``,
+  `        queue = deque(i <span class="kw">for</span> i <span class="kw">in</span> range(numCourses) <span class="kw">if</span> indegree[i] == <span class="bool">0</span>)`,
+  `        taken = <span class="bool">0</span>`,
+  `        <span class="kw">while</span> queue:`,
+  `            node = queue.popleft()`,
+  `            taken += <span class="bool">1</span>`,
+  `            <span class="kw">for</span> nxt <span class="kw">in</span> graph[node]:`,
+  `                indegree[nxt] -= <span class="bool">1</span>`,
+  `                <span class="kw">if</span> indegree[nxt] == <span class="bool">0</span>:`,
+  `                    queue.append(nxt)`,
+  `        <span class="kw">return</span> taken == numCourses`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let N = 0, EDGES = [], pos = [], steps = [], idx = 0, timer = null;   // EDGES as [pre, course]
+const fmt = a => '[' + a.join(', ') + ']';
+
+function parse(str) {
+  const v = JSON.parse('[' + str + ']');
+  if (v.length !== 2) throw new Error('expected "numCourses, [[course, pre], ...]"');
+  const [n, pr] = v;
+  if (!Number.isInteger(n) || n < 1 || n > 12) throw new Error('numCourses must be an integer from 1 to 12 (to fit on screen)');
+  if (!Array.isArray(pr)) throw new Error('prerequisites must be a list of [course, pre] pairs');
+  if (pr.length > 24) throw new Error('at most 24 prerequisites (to keep the animation short)');
+  const seen = new Set();
+  pr.forEach(e => {
+    if (!Array.isArray(e) || e.length !== 2 || !e.every(x => Number.isInteger(x) && x >= 0 && x < n))
+      throw new Error(`bad pair ${JSON.stringify(e)}: courses must be 0..${n - 1}`);
+    const k = e[0] + '-' + e[1];
+    if (seen.has(k)) throw new Error(`duplicate pair ${JSON.stringify(e)}`);
+    seen.add(k);
+  });
+  return [n, pr];
+}
+
+// Layout: column = longest chain of prerequisites. Courses on a cycle get placed one at a time after everything else.
+const W = 640, H = 400, R = 21;
+function layout(n, edges) {
+  const preds = Array.from({length: n}, () => []);
+  edges.forEach(([u, v]) => { if (u !== v) preds[v].push(u); });
+  const lvl = Array(n).fill(null);
+  let left = n;
+  while (left) {
+    let ready = [...Array(n).keys()].filter(i => lvl[i] === null && preds[i].every(p => lvl[p] !== null));
+    if (!ready.length) ready = [[...Array(n).keys()].find(i => lvl[i] === null)];   // break a cycle
+    ready.forEach(i => {
+      const ps = preds[i].filter(p => lvl[p] !== null).map(p => lvl[p]);
+      lvl[i] = ps.length ? Math.max(...ps) + 1 : 0; left--;
+    });
+  }
+  const L = Math.max(...lvl) + 1, x0 = 50, x1 = W - 50, top = 58, bot = H - 50;
+  pos = [];
+  for (let c = 0; c < L; c++) {
+    const col = [...Array(n).keys()].filter(i => lvl[i] === c);
+    col.forEach((id, j) => {
+      const x = L === 1 ? W / 2 : x0 + c * (x1 - x0) / (L - 1);
+      let y = top + (j + 0.5) * (bot - top) / col.length;
+      if (col.length === 1) y += (c % 2 ? 26 : -26);
+      pos[id] = {x, y, lvl: c};
+    });
+  }
+  document.getElementById('gSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function edgePath(u, v) {
+  const a = pos[u], b = pos[v];
+  if (u === v) return `M${a.x - 9},${a.y - R + 1} C${a.x - 34},${a.y - R - 42} ${a.x + 34},${a.y - R - 42} ${a.x + 11},${a.y - R - 2}`;
+  const span = Math.abs(b.lvl - a.lvl);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  let bend = span <= 1 ? 0 : (span - 1) * 34 * (u % 2 ? 1 : -1);
+  if (EDGES.some(([p, q]) => p === v && q === u)) bend += 24;   // a 2-cycle: bow the two arrows apart
+  const cx = (a.x + b.x) / 2 + nx * bend, cy = (a.y + b.y) / 2 + ny * bend;
+  const sx = cx - a.x, sy = cy - a.y, sl = Math.hypot(sx, sy) || 1;
+  const ex = b.x - cx, ey = b.y - cy, el = Math.hypot(ex, ey) || 1;
+  const p1 = [a.x + sx / sl * R, a.y + sy / sl * R], p2 = [b.x - ex / el * (R + 3), b.y - ey / el * (R + 3)];
+  return `M${p1[0]},${p1[1]} Q${cx},${cy} ${p2[0]},${p2[1]}`;
+}
+
+function simulate(n, prereqs) {
+  const out = [];
+  let graph = null, indegree = null, queue = null, taken = null, done = [], node = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, graph: graph && graph.map(a => [...a]), indegree: indegree && [...indegree],
+    queue: queue && [...queue], taken, done: [...done], node, ...extra
+  });
+
+  graph = Array.from({length: n}, () => []);
+  indegree = Array(n).fill(0);
+  snap(6, `<b>graph</b> = ${n} empty lists, <b>indegree</b> = all 0. Nothing is connected yet.`, {built: 0});
+  prereqs.forEach(([course, pre], k) => {
+    graph[pre].push(course);
+    indegree[course] += 1;
+    snap(9, `Pair <b>[${course}, ${pre}]</b>: take ${pre} before ${course}. Add edge <b>${pre} → ${course}</b>; course ${course} now waits on <b>${indegree[course]}</b> prerequisite${indegree[course] > 1 ? 's' : ''}.`,
+      {built: k + 1, newAdj: {u: pre, k: graph[pre].length - 1}, hot: course});
+  });
+
+  queue = [...Array(n).keys()].filter(i => indegree[i] === 0);
+  snap(11, queue.length
+    ? `Courses with in-degree 0 have no prerequisites: queue = <b>${fmt(queue)}</b>. They can be taken right away.`
+    : `<b>No course</b> has in-degree 0 — every course waits on another. The queue starts empty.`, {newQ: queue.length});
+  taken = 0;
+  snap(12, `<b>taken = 0</b>. Count how many courses we manage to take.`);
+
+  while (queue.length) {
+    node = queue.shift();
+    snap(14, `Pop <b>${node}</b> from the front of the queue — all its prerequisites are done.`, {popped: true});
+    taken += 1; done.push(node);
+    snap(15, `Take course <b>${node}</b>: <b>taken = ${taken}</b>. ` +
+      (graph[node].length ? `Now it unlocks graph[${node}] = <b>${fmt(graph[node])}</b>.` : `graph[${node}] is empty — no course depends on it.`), {bump: true});
+    graph[node].forEach((nxt, k) => {
+      indegree[nxt] -= 1;
+      if (indegree[nxt] === 0) {
+        queue.push(nxt);
+        snap(19, `Edge ${node} → <b>${nxt}</b>: indegree[${nxt}] drops to <b>0</b> — its last prerequisite is done. <b>queue.append(${nxt})</b>.`,
+          {cur: {u: node, v: nxt, k}, hot: nxt, newQ: 1});
+      } else {
+        snap(17, `Edge ${node} → <b>${nxt}</b>: indegree[${nxt}] drops to <b>${indegree[nxt]}</b> — course ${nxt} still waits on ${indegree[nxt]} more.`,
+          {cur: {u: node, v: nxt, k}, hot: nxt});
+      }
+    });
+  }
+  node = null;
+  const stuck = [...Array(n).keys()].filter(i => indegree[i] > 0);
+  snap(13, `The queue is empty, so the loop stops. ` + (stuck.length
+    ? `Courses <b>${stuck.join(', ')}</b> still have prerequisites left — they sit on or behind a cycle.`
+    : `Every course was taken.`), {stuck});
+  const ok = taken === n;
+  snap(20, `taken = <b>${taken}</b> ${ok ? '==' : '≠'} numCourses = <b>${n}</b> → return <b>${ok ? 'True' : 'False'}</b>.` +
+    (ok ? '' : ` A cycle blocks courses ${stuck.join(', ')}.`), {stuck, final: ok});
+  return out;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+  const doneSet = new Set(s.done), qSet = new Set(s.queue || []), stuck = new Set(s.stuck || []);
+  const isEnd = !!s.stuck;
+
+  // graph
+  let html = `<defs>` + [['gray', '#94a3b8'], ['light', '#e2e8f0'], ['amber', '#f59e0b'], ['red', '#e11d48']].map(([k, c]) =>
+    `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('') + `</defs>`;
+  const built = s.built === undefined ? EDGES.length : s.built;
+  const drawn = [];
+  EDGES.slice(0, built).forEach(([u, v], k) => {
+    let cls = '', m = 'gray';
+    if (s.built !== undefined && k === built - 1) { cls = 'new'; m = 'amber'; }
+    else if (s.cur && s.cur.u === u && s.cur.v === v) { cls = 'cur'; m = 'amber'; }
+    else if (doneSet.has(u) && !(u === s.node && s.graph[u].indexOf(v) > (s.cur ? s.cur.k : -1))) { cls = 'used'; m = 'light'; }
+    else if (isEnd && stuck.has(u) && stuck.has(v)) { cls = 'stuck'; m = 'red'; }
+    drawn.push({cls, m, d: edgePath(u, v)});
+  });
+  const rank = c => ({used: 0, '': 1, stuck: 2, new: 3, cur: 3}[c]);
+  drawn.sort((a, b) => rank(a.cls) - rank(b.cls))
+    .forEach(e => html += `<path class="edge ${e.cls}" d="${e.d}" marker-end="url(#ah-${e.m})"/>`);
+
+  for (let i = 0; i < N; i++) {
+    const p = pos[i];
+    let cls = '';
+    if (i === s.node) cls = 'active';
+    else if (doneSet.has(i)) cls = 'taken';
+    else if (qSet.has(i)) cls = 'queued';
+    else if (isEnd && stuck.has(i)) cls = 'stuck';
+    html += `<g class="node ${cls}"><circle class="body" cx="${p.x}" cy="${p.y}" r="${R}"/><text class="lbl" x="${p.x}" y="${p.y}">${i}</text></g>`;
+    const d = s.indegree[i], bx = p.x + R * 0.85, by = p.y - R * 0.85;
+    html += `<g class="deg ${s.hot === i ? 'hot' : d === 0 ? 'zero' : ''}"><circle cx="${bx}" cy="${by}" r="10"/><text x="${bx}" y="${by}">${d}</text></g>`;
+  }
+  document.getElementById('gSvg').innerHTML = html;
+
+  // adjacency
+  document.getElementById('adj').innerHTML = s.graph.map((list, u) => {
+    const isCur = s.node === u;
+    const cells = list.map((v, k) => {
+      let c = '';
+      if (s.newAdj && s.newAdj.u === u && s.newAdj.k === k) c = 'add';
+      else if (isCur && s.cur && s.cur.k === k) c = 'cok';
+      else if (isCur && s.cur && k < s.cur.k) c = 'past';
+      return `<span class="c ${c}">${v}</span>`;
+    }).join('');
+    return `<div class="row ${isCur ? 'cur' : doneSet.has(u) ? 'done' : ''}"><span class="lbl">graph[${u}]</span>${cells || '<span class="empty">[]</span>'}</div>`;
+  }).join('');
+
+  // indegree
+  document.getElementById('deg').innerHTML = s.indegree.map((d, i) =>
+    `<div class="cell ${s.hot === i ? 'hot' : isEnd && stuck.has(i) ? 'stuck' : d === 0 ? 'zero' : ''}"><span class="v">${d}</span><span class="ix">[${i}]</span></div>`).join('');
+
+  // queue & taken
+  let q = '';
+  if (s.queue === null) q = '<span class="empty">not created yet</span>';
+  else {
+    if (s.popped) q += `<span class="qc out">${s.node}</span><span class="tag">← popped</span>`;
+    q += '<span class="tag">front</span>';
+    q += s.queue.length ? s.queue.map((v, k) => `<span class="qc ${s.newQ && k >= s.queue.length - s.newQ ? 'new' : ''}">${v}</span>`).join('') : '<span class="empty">empty</span>';
+    q += '<span class="tag">back</span>';
+  }
+  document.getElementById('queue').innerHTML = q;
+  document.getElementById('vars').innerHTML = s.taken === null ? '' :
+    `<span>taken = <b class="${s.bump ? 'bump' : ''}">${s.taken}</b></span><span>numCourses = <b>${N}</b></span>`;
+  document.getElementById('takenList').innerHTML = s.done.length ? '<span class="hint" style="align-self:center">order:</span>' + s.done.map(v => `<span class="c">${v}</span>`).join('') : '';
+  document.getElementById('answer').innerHTML = s.line === 20
+    ? `<div class="answer ${s.final ? 'yes' : 'no'}">return ${s.final ? 'True' : 'False'}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let n, pr;
+  try { [n, pr] = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>2, [[1,0]]</code>.`;
+    return;
+  }
+  N = n; EDGES = pr.map(([course, pre]) => [pre, course]);
+  layout(N, EDGES);
+  steps = simulate(N, pr);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
