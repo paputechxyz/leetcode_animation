@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>2192. All Ancestors of a Node in a Directed Acyclic Graph — DFS Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #gSvg{width:100%;height:400px;display:block}
+  .edge{fill:none;stroke:var(--gray);stroke-width:2.5}
+  .edge.new{stroke:var(--amber);stroke-width:4}
+  .edge.tree{stroke:var(--green);stroke-width:3.5}
+  .edge.on{stroke:var(--blue);stroke-width:5}
+  .edge.ok{stroke:var(--amber);stroke-width:5}
+  .edge.no{stroke:var(--red);stroke-width:4;stroke-dasharray:7 5}
+  .node circle{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
+  .node text{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+  .node.onstack circle{fill:var(--blue-soft);stroke:var(--blue)}
+  .node.marked circle{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .node.marked text{fill:#166534}
+  .node.done circle{fill:var(--gray-soft);stroke:var(--gray)}
+  .node.done text{fill:#94a3b8}
+  .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .ring{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:4 3}
+  .srclbl{font:700 11px sans-serif;fill:var(--ink);text-anchor:middle}
+  .anclbl{font:600 11px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .anclbl.new{fill:var(--green);font-size:12px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-seen::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-hidden::before{background:var(--gray-soft);border-color:var(--gray)!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+  .lg-src::before{background:#fff;border-color:var(--ink)!important;border-style:dashed!important}
+  .lg-rej::before{background:var(--red-soft);border-color:var(--red)!important;border-radius:2px!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 96px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:18px}
+  .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
+  .frame{font-family:Menlo,monospace;font-size:13px;padding:5px 10px;border-radius:6px;background:#f8fafc;border:1px solid var(--line);animation:pop .25s;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .rows{display:flex;flex-direction:column;gap:4px}
+  .row{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;border:1px solid transparent;min-height:32px}
+  .row .lbl{font:600 12.5px Menlo,monospace;color:var(--muted);min-width:70px}
+  .row.cur{background:var(--amber-soft);border-color:var(--amber)}
+  .row.cur .lbl{color:#b45309}
+  .row.path .lbl{color:var(--blue)}
+  .c{min-width:26px;height:24px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font:700 13px Menlo,monospace;background:#f8fafc;border:2px solid var(--line)}
+  .c.anc{background:var(--green-soft);border-color:#86efac;color:#166534}
+  .c.isrc{background:var(--blue-soft);border-color:var(--blue);color:#1e40af}
+  .c.new{animation:pop .35s;box-shadow:0 0 0 3px #bbf7d0;background:var(--green-soft);border-color:var(--green);color:#166534}
+  .c.chk{outline:3px solid var(--amber);outline-offset:1px}
+  .c.cok{background:var(--amber-soft);border-color:var(--amber)}
+  .c.cno{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  .c.past{opacity:.45}
+  .c.add{background:var(--amber-soft);border-color:var(--amber);animation:pop .35s}
+  .vars{font:13px Menlo,monospace;margin-bottom:8px;color:#57534e}
+  .vars b{color:var(--ink)}
+  .cmp{margin-top:10px;font-size:13.5px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4}
+  .cmp .yes{color:var(--green);font-weight:700}
+  .cmp .no{color:var(--red);font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 13px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s;word-break:break-word}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:440px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>2192. All Ancestors of a Node in a Directed Acyclic Graph — DFS from every node, in increasing order</h1>
+  <p>Run a DFS from each node <b>i = 0, 1, 2, …</b> and append <b>i</b> to the ancestor list of every node it can reach. Because sources go in increasing order, every list comes out <b>already sorted</b>.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Graph <span style="text-transform:none;letter-spacing:0">(small text under a node = its ancestor list so far)</span></h2>
+    <svg id="gSvg"></svg>
+    <div class="legend">
+      <span class="lg-src">current source <code>src</code></span>
+      <span class="lg-active">node being scanned</span>
+      <span class="lg-stack">on the DFS path</span>
+      <span class="lg-seen">reached from src → src appended</span>
+      <span class="lg-rej">edge skipped (already reached)</span>
+      <span class="lg-hidden">finished as a source</span>
+      <span class="lg-new">not reached yet</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Flip the question.</b> Instead of asking "who are the ancestors of x?", ask "who can <b>src</b> reach?". Every node
+      reachable from <code>src</code> has <code>src</code> as an ancestor.<br>
+      <b>Sorted for free:</b> sources run in order 0, 1, 2, …, so each list only ever gets bigger numbers appended.<br>
+      <b>No visited set:</b> in the pass for <code>src</code>, a node was already reached exactly when its list ends in
+      <code>src</code>. So <code>ans[nxt][-1] != src</code> means "not reached yet in this pass" — that check also stops a
+      node from getting <code>src</code> twice through two different paths.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n·(n+m))</span>
+        <span class="cxw">There are n DFS passes (n = nodes, m = edges). In one pass each node is entered at most once and each of its out-edges checked once, so a pass costs O(n + m). Worst case is a dense DAG with m ≈ n²/2, giving O(n³).</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n² + m)</span>
+        <span class="cxw">The output alone can hold up to n(n−1)/2 ancestors (a chain or complete DAG). The adjacency list takes O(n + m), and the recursion stack is at most n frames deep (a long path). No extra visited set is needed.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2><code>graph</code> (adjacency list)</h2><div class="rows" id="adj"></div></div>
+    <div class="panel"><h2>Call stack</h2><div class="vars" id="vars"></div><div class="stack" id="stack"></div></div>
+    <div class="panel"><h2><code>ans</code> (ancestor lists)</h2><div class="rows" id="ans"></div><div id="cmp"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">n, edges:</label>
+    <input type="text" id="input" value="8, [[0,3],[0,4],[1,3],[2,4],[2,7],[3,5],[3,6],[3,7],[4,6]]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="8, [[0,3],[0,4],[1,3],[2,4],[2,7],[3,5],[3,6],[3,7],[4,6]]">#1 (→ [[],[],[],[0,1],[0,2],[0,1,3],[0,1,2,3,4],[0,1,2,3]])</button>
+    <button class="preset" data-t="5, [[0,1],[0,2],[0,3],[0,4],[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]">#2 (→ [[],[0],[0,1],[0,1,2],[0,1,2,3]])</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">getAncestors</span>(self, n: <span class="ty">int</span>, edges: <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]]) -> <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]]:`,
+  `        graph = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(n)]`,
+  `        <span class="kw">for</span> u, v <span class="kw">in</span> edges:`,
+  `            graph[u].append(v)`,
+  `        ans = [[] <span class="kw">for</span> _ <span class="kw">in</span> range(n)]`,
+  ``,
+  `        <span class="kw">def</span> <span class="fn">dfs</span>(src: <span class="ty">int</span>, node: <span class="ty">int</span>) -> <span class="bool">None</span>:`,
+  `            <span class="kw">for</span> nxt <span class="kw">in</span> graph[node]:`,
+  `                <span class="kw">if not</span> ans[nxt] <span class="kw">or</span> ans[nxt][-1] != src:`,
+  `                    ans[nxt].append(src)`,
+  `                    dfs(src, nxt)`,
+  ``,
+  `        <span class="kw">for</span> i <span class="kw">in</span> range(n):`,
+  `            dfs(i, i)`,
+  `        <span class="kw">return</span> ans`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let N = 0, EDGES = [], pos = [], steps = [], idx = 0, timer = null;
+const fmt = a => '[' + a.join(',') + ']';
+
+function parse(str) {
+  const v = JSON.parse('[' + str + ']');
+  if (v.length !== 2) throw new Error('expected "n, [[u,v], ...]"');
+  const [n, edges] = v;
+  if (!Number.isInteger(n) || n < 1 || n > 12) throw new Error('n must be an integer from 1 to 12 (to fit on screen)');
+  if (!Array.isArray(edges)) throw new Error('edges must be a list of [from, to] pairs');
+  const seen = new Set();
+  edges.forEach(e => {
+    if (!Array.isArray(e) || e.length !== 2 || !e.every(x => Number.isInteger(x) && x >= 0 && x < n))
+      throw new Error(`bad edge ${JSON.stringify(e)}: nodes must be 0..${n - 1}`);
+    if (e[0] === e[1]) throw new Error(`self-loop ${JSON.stringify(e)} is not allowed`);
+    const k = e[0] + '-' + e[1];
+    if (seen.has(k)) throw new Error(`duplicate edge ${JSON.stringify(e)}`);
+    seen.add(k);
+  });
+  if (edges.length > 24) throw new Error('at most 24 edges (to keep the animation short)');
+  return [n, edges];
+}
+
+// Layout: column = longest path from a source (Kahn's order); also detects cycles.
+const W = 640, H = 400, R = 21;
+function layout(n, edges) {
+  const out = Array.from({length: n}, () => []), indeg = Array(n).fill(0), lvl = Array(n).fill(0);
+  edges.forEach(([u, v]) => { out[u].push(v); indeg[v]++; });
+  const q = []; for (let i = 0; i < n; i++) if (!indeg[i]) q.push(i);
+  let seen = 0;
+  while (q.length) {
+    const u = q.shift(); seen++;
+    out[u].forEach(v => { lvl[v] = Math.max(lvl[v], lvl[u] + 1); if (--indeg[v] === 0) q.push(v); });
+  }
+  if (seen < n) throw new Error('the graph has a cycle — it must be a DAG');
+  const L = Math.max(...lvl) + 1, left = 50, right = W - 50, top = 52, bot = H - 52;
+  pos = [];
+  for (let c = 0; c < L; c++) {
+    const col = [...Array(n).keys()].filter(i => lvl[i] === c);
+    col.forEach((id, j) => {
+      const x = L === 1 ? W / 2 : left + c * (right - left) / (L - 1);
+      let y = top + (j + 0.5) * (bot - top) / col.length;
+      if (col.length === 1) y += (c % 2 ? 26 : -26);   // zig-zag single-node columns so long edges don't hide
+      pos[id] = {x, y, lvl: c};
+    });
+  }
+  document.getElementById('gSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function edgePath(u, v) {
+  const a = pos[u], b = pos[v];
+  const span = Math.abs(b.lvl - a.lvl);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  const bend = span <= 1 ? 0 : (span - 1) * 34 * (u % 2 ? 1 : -1);
+  const cx = (a.x + b.x) / 2 + nx * bend, cy = (a.y + b.y) / 2 + ny * bend;
+  const sx = cx - a.x, sy = cy - a.y, sl = Math.hypot(sx, sy) || 1;
+  const ex = b.x - cx, ey = b.y - cy, el = Math.hypot(ex, ey) || 1;
+  const p1 = [a.x + sx / sl * R, a.y + sy / sl * R], p2 = [b.x - ex / el * (R + 3), b.y - ey / el * (R + 3)];
+  return `M${p1[0]},${p1[1]} Q${cx},${cy} ${p2[0]},${p2[1]}`;
+}
+
+function simulate(n, edges) {
+  const out = [], graph = Array.from({length: n}, () => []);
+  let ans = null, stack = [], src = null, tree = new Set();
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, graph: graph.map(a => [...a]), ans: ans ? ans.map(a => [...a]) : null,
+    stack: stack.map(f => ({...f})), src, tree: new Set(tree), ...extra
+  });
+
+  snap(3, `<b>graph</b> = ${n} empty adjacency lists. We'll store each edge <b>forward</b>: parent → child.`, {built: 0});
+  edges.forEach(([u, v], k) => {
+    graph[u].push(v);
+    snap(5, `Edge <b>[${u}, ${v}]</b>: ${u} points to ${v} → <b>graph[${u}].append(${v})</b>.`, {built: k + 1, newAdj: {u, k: graph[u].length - 1}});
+  });
+  ans = Array.from({length: n}, () => []);
+  snap(6, `<b>ans</b> = ${n} empty lists. ans[x] will collect every node that can reach x.`);
+
+  function dfs(node) {
+    const f = stack[stack.length - 1];
+    graph[node].forEach((nxt, k) => {
+      f.k = k;
+      const list = ans[nxt], last = list.length ? list[list.length - 1] : null;
+      const why = !list.length ? `ans[${nxt}] is empty` : `ans[${nxt}][-1] = ${last} ≠ src ${src}`;
+      if (last !== src) {
+        list.push(src); tree.add(node + '-' + nxt);
+        snap(11, `Edge ${node} → <b>${nxt}</b>: ${why}, so ${nxt} hasn't been reached from ${src} yet. <b>${src}</b> is an ancestor of ${nxt} → <b>ans[${nxt}].append(${src})</b>.`,
+          {cur: {u: node, v: nxt, ok: true}, cmp: {nxt, last, ok: true}, appended: nxt});
+        stack.push({node: nxt, k: -1});
+        snap(12, `Recurse: <b>dfs(${src}, ${nxt})</b> — everything below ${nxt} is also reachable from ${src}. ` +
+          (graph[nxt].length ? `graph[${nxt}] = <b>${fmt(graph[nxt])}</b>.` : `graph[${nxt}] is empty, so it returns right away.`));
+        dfs(nxt);
+        stack.pop();
+      } else {
+        snap(10, `Edge ${node} → <b>${nxt}</b>: ans[${nxt}][-1] is already <b>${src}</b> — ${nxt} was reached from ${src} by another path. <b>Skip</b> it (no duplicate, no re-visit).`,
+          {cur: {u: node, v: nxt, ok: false}, cmp: {nxt, last, ok: false}});
+      }
+    });
+  }
+
+  for (let i = 0; i < n; i++) {
+    src = i; tree = new Set(); stack = [{node: i, k: -1}];
+    snap(15, `Source <b>i = ${i}</b>: call <b>dfs(${i}, ${i})</b>. Every node reachable from ${i} gets <b>${i}</b> appended. ` +
+      (graph[i].length ? `graph[${i}] = <b>${fmt(graph[i])}</b>.` : `graph[${i}] is empty — ${i} has no descendants, nothing to add.`));
+    dfs(i);
+    stack = [];
+    if (tree.size) {
+      const reached = [...Array(n).keys()].filter(x => ans[x].length && ans[x][ans[x].length - 1] === i);
+      snap(14, `dfs(${i}, ${i}) is done: <b>${i}</b> is now in the lists of <b>${reached.join(', ')}</b>. ${i + 1 < n ? `Next source is ${i + 1} — bigger than everything already in the lists, so they stay sorted.` : ''}`, {passDone: true});
+    }
+  }
+  src = null;
+  snap(16, `All ${n} sources done. Every list is sorted because sources ran 0 → ${n - 1}. Return <b>ans</b>.`, {final: true});
+  return out;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const top = s.stack.length ? s.stack[s.stack.length - 1] : null;
+  const activeId = top ? top.node : null;
+  const onStack = new Set(s.stack.map(f => f.node));
+  const pathEdges = new Set();
+  for (let k = 1; k < s.stack.length; k++) pathEdges.add(s.stack[k - 1].node + '-' + s.stack[k].node);
+  const marked = x => s.ans && s.src !== null && x !== s.src && s.ans[x].length && s.ans[x][s.ans[x].length - 1] === s.src;
+
+  // graph
+  let html = `<defs>` + [['gray', '#cbd5e1'], ['amber', '#f59e0b'], ['green', '#16a34a'], ['blue', '#3b82f6'], ['red', '#e11d48']].map(([k, c]) =>
+    `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('') + `</defs>`;
+  const built = s.built === undefined ? EDGES.length : s.built;
+  const drawn = [];
+  EDGES.slice(0, built).forEach(([u, v], k) => {
+    const key = u + '-' + v;
+    let cls = '', m = 'gray';
+    if (s.built !== undefined && k === built - 1) { cls = 'new'; m = 'amber'; }
+    else if (s.cur && s.cur.u === u && s.cur.v === v) { cls = s.cur.ok ? 'ok' : 'no'; m = s.cur.ok ? 'amber' : 'red'; }
+    else if (pathEdges.has(key)) { cls = 'on'; m = 'blue'; }
+    else if (s.tree.has(key) && !s.final) { cls = 'tree'; m = 'green'; }
+    drawn.push({cls, m, d: edgePath(u, v)});
+  });
+  const rank = c => ({'': 0, tree: 1, on: 2, new: 3, no: 3, ok: 3}[c]);
+  drawn.sort((a, b) => rank(a.cls) - rank(b.cls))
+    .forEach(e => html += `<path class="edge ${e.cls}" d="${e.d}" marker-end="url(#ah-${e.m})"/>`);
+
+  for (let i = 0; i < N; i++) {
+    const p = pos[i];
+    let cls = '';
+    if (i === activeId) cls = 'active';
+    else if (onStack.has(i)) cls = 'onstack';
+    else if (marked(i)) cls = 'marked';
+    else if (s.final || (s.src !== null && (i < s.src || (i === s.src && s.passDone)))) cls = 'done';
+    if (s.src === i) {
+      html += `<circle class="ring" cx="${p.x}" cy="${p.y}" r="${R + 6}"/>`;
+      html += `<text class="srclbl" x="${p.x}" y="${p.y - R - 11}">src</text>`;
+    }
+    html += `<g class="node ${cls}"><circle cx="${p.x}" cy="${p.y}" r="${R}"/><text x="${p.x}" y="${p.y}">${i}</text></g>`;
+    if (s.ans) html += `<text class="anclbl ${s.appended === i ? 'new' : ''}" x="${p.x}" y="${p.y + R + 15}">${fmt(s.ans[i])}</text>`;
+  }
+  document.getElementById('gSvg').innerHTML = html;
+
+  // adjacency list
+  document.getElementById('adj').innerHTML = s.graph.map((list, u) => {
+    const isTop = activeId === u && !s.final;
+    const rc = isTop ? 'cur' : onStack.has(u) ? 'path' : '';
+    const cells = list.map((v, k) => {
+      let c = '';
+      if (s.newAdj && s.newAdj.u === u && s.newAdj.k === k) c = 'add';
+      else if (isTop && top.k === k && s.cur) c = s.cur.ok ? 'cok' : 'cno';
+      else if (isTop && top.k >= 0 && k < top.k) c = 'past';
+      return `<span class="c ${c}">${v}</span>`;
+    }).join('');
+    return `<div class="row ${rc}"><span class="lbl">graph[${u}]</span>${cells || '<span class="empty">[]</span>'}</div>`;
+  }).join('');
+
+  // call stack
+  document.getElementById('vars').innerHTML = s.src !== null ? `i = src = <b>${s.src}</b>` : (s.final ? 'loop finished' : 'building…');
+  document.getElementById('stack').innerHTML = s.stack.length
+    ? s.stack.map((f, k) => {
+        const g = s.graph[f.node];
+        const chips = g.length ? g.map((v, j) => j === f.k ? `<b style="color:#b45309">${v}</b>` : j < f.k ? `<span style="color:#c0b9ae">${v}</span>` : v).join(',') : '';
+        return `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>dfs(${s.src}, ${f.node})</span><span style="font-weight:500;color:#a8a29e">nxt in [${chips}]</span></div>`;
+      }).join('')
+    : '<span class="empty">no active calls</span>';
+
+  // ans
+  document.getElementById('ans').innerHTML = s.ans
+    ? s.ans.map((list, x) => {
+        const chk = s.cmp && s.cmp.nxt === x;
+        const cells = list.map((v, j) => {
+          const last = j === list.length - 1;
+          let c = v === s.src ? 'isrc' : 'anc';
+          if (s.appended === x && last) c = 'new';
+          else if (chk && !s.cmp.ok && last) c += ' chk';
+          return `<span class="c ${c}">${v}</span>`;
+        }).join('');
+        return `<div class="row ${chk ? 'cur' : ''}"><span class="lbl">ans[${x}]</span>${cells || '<span class="empty">[]</span>'}</div>`;
+      }).join('')
+    : '<span class="empty">not created yet</span>';
+  document.getElementById('cmp').innerHTML = s.cmp
+    ? `<div class="cmp">ans[${s.cmp.nxt}][-1] = ${s.cmp.last === null ? '(empty)' : s.cmp.last} vs src ${s.src} → ${s.cmp.ok ? '<span class="yes">new → append ' + s.src + '</span>' : '<span class="no">already reached → skip</span>'}</div>`
+    : '';
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return [${s.ans.map(fmt).join(',')}]</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  try {
+    const [n, edges] = parse(document.getElementById('input').value);
+    layout(n, edges);
+    N = n; EDGES = edges;
+  } catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>8, [[0,3],[0,4],[1,3]]</code>.`;
+    return;
+  }
+  steps = simulate(N, EDGES);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
