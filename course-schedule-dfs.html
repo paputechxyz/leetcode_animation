@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>207. Course Schedule — DFS Three-Color Cycle Detection Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #gSvg{width:100%;height:400px;display:block}
+  .edge{fill:none;stroke:#94a3b8;stroke-width:2.5}
+  .edge.path{stroke:var(--blue);stroke-width:4}
+  .edge.cur{stroke:var(--amber);stroke-width:5}
+  .edge.hit{stroke:var(--green);stroke-width:5}
+  .edge.used{stroke:#cbd5e1;stroke-width:2;stroke-dasharray:5 5}
+  .edge.cyc{stroke:var(--red);stroke-width:5}
+  .node circle.body{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
+  .node text.lbl{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+  .node.visiting circle.body{fill:var(--blue-soft);stroke:var(--blue);stroke-width:4}
+  .node.done circle.body{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .node.done text.lbl{fill:#166534}
+  .node.active circle.body{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .node.cyc circle.body{fill:var(--red-soft);stroke:var(--red);stroke-width:5}
+  .node.cyc text.lbl{fill:#9f1239}
+  .node .ring{fill:none;stroke:var(--green);stroke-width:3;stroke-dasharray:6 4;animation:spin 4s linear infinite;transform-box:fill-box;transform-origin:center}
+  .node .ring.red{stroke:var(--red)}
+  .node .tag{font:700 12px Menlo,monospace;text-anchor:middle;fill:#166534}
+  .node .tag.red{fill:#9f1239}
+  .st circle{fill:#fff;stroke:#94a3b8;stroke-width:1.5}
+  .st text{font:700 11px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#57534e}
+  .st.s1 circle{fill:var(--blue);stroke:#1d4ed8}.st.s1 text{fill:#fff}
+  .st.s2 circle{fill:var(--green);stroke:#15803d}.st.s2 text{fill:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-seen::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-hit::before{background:#fff;border-color:var(--green)!important;border-style:dashed!important}
+  .lg-rej::before{background:var(--red-soft);border-color:var(--red)!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  pre.code div.hl.hitline{background:var(--green-soft);border-left-color:var(--green)}
+  pre.code div.hl.cycline{background:var(--red-soft);border-left-color:var(--red)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.cm{color:#a8a29e;font-style:italic}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .msg.hit{background:var(--green-soft);border-color:#86efac}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr 1.1fr 1.1fr;gap:18px}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .rows{display:flex;flex-direction:column;gap:4px}
+  .row{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;border:1px solid transparent;min-height:32px}
+  .row .lbl{font:600 12.5px Menlo,monospace;color:var(--muted);min-width:96px}
+  .row.cur{background:var(--amber-soft);border-color:var(--amber)}
+  .row.cur .lbl{color:#b45309}
+  .c{min-width:26px;height:24px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font:700 13px Menlo,monospace;background:#f8fafc;border:2px solid var(--line)}
+  .c.cok{background:var(--amber-soft);border-color:var(--amber)}
+  .c.past{opacity:.45}
+  .c.add{background:var(--amber-soft);border-color:var(--amber);animation:pop .35s}
+  .arr{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:56px}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .cell .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .cell .v{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:#fff;border:2px solid #94a3b8}
+  .cell.s1 .v{background:var(--blue-soft);border-color:var(--blue);color:#1e40af}
+  .cell.s2 .v{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .cell.hot .v{box-shadow:0 0 0 4px #fde68a;animation:pop .35s}
+  .cell.hit .v{box-shadow:0 0 0 4px #86efac;animation:pop .35s}
+  .cell.cyc .v{background:var(--red-soft);border-color:var(--red);color:#9f1239;box-shadow:0 0 0 4px #fecdd3}
+  .cell .calls{font:11px Menlo,monospace;color:#57534e}
+  .cell .calls b{color:#7c3aed}
+  .stack{display:flex;flex-direction:column-reverse;gap:5px}
+  .frame{font:13px Menlo,monospace;padding:6px 10px;border-radius:8px;border:2px solid var(--blue);background:var(--blue-soft);color:#1e3a8a}
+  .frame.top{border-color:var(--amber);background:var(--amber-soft);color:#92400e}
+  .frame.hit{border-color:var(--green);background:var(--green-soft);color:#166534}
+  .frame.cyc{border-color:var(--red);background:var(--red-soft);color:#9f1239}
+  .frame small{color:var(--muted)}
+  .vars{font:14px Menlo,monospace;margin-bottom:8px;display:flex;gap:16px;flex-wrap:wrap}
+  .vars b{font-size:17px}
+  .hits{display:flex;flex-direction:column;gap:4px;font:12.5px Menlo,monospace}
+  .hits div{padding:4px 8px;border-radius:6px;background:var(--green-soft);border:1px solid #86efac;color:#166534}
+  .hits div.new{animation:pop .35s;box-shadow:0 0 0 3px #bbf7d0}
+  .count{font:700 14px Menlo,monospace;margin-bottom:8px}
+  .count b{font-size:20px;color:var(--green)}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;animation:pop .4s}
+  .answer.yes{background:var(--green-soft);border:2px solid var(--green);color:#166534}
+  .answer.no{background:var(--red-soft);border:2px solid var(--red);color:#9f1239}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:400px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>207. Course Schedule — DFS cycle detection (three-color state)</h1>
+  <p>Walk from each course to its prerequisites. Meeting a node that is <b>still on the current path</b> (state 1) means a cycle; meeting one that is <b>already finished</b> (state 2) means "checked before, no cycle there" — skip it.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Course graph <span style="text-transform:none;letter-spacing:0">(arrow course → prerequisite, the direction DFS walks; badge = state[node])</span></h2>
+    <svg id="gSvg"></svg>
+    <div class="legend">
+      <span class="lg-new">0 unvisited</span>
+      <span class="lg-active">current call</span>
+      <span class="lg-stack">1 visiting (on the path)</span>
+      <span class="lg-seen">2 visited (safe)</span>
+      <span class="lg-hit">reached again → state 2, return False</span>
+      <span class="lg-rej">cycle</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Why can a node be reached twice?</b> Two ways: (1) two different courses share a prerequisite — in a <b>diamond</b> 0→1→3 and 0→2→3, node 3 is reached once via 1 and again via 2; (2) the outer <code>for i in range(numCourses)</code> calls <code>has_cycle(i)</code> on courses an earlier DFS already finished.<br>
+      <b>Line 18 is the memo.</b> State 2 means "everything below this node was fully explored and has no cycle", so the second visit returns <code>False</code> in O(1) instead of re-walking the subtree.<br>
+      <b>State 1 vs 2:</b> 1 is "on the current recursion path" — reaching it again means we went in a circle. 2 is "finished on some earlier path" — reaching it is safe.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(V+E)</span>
+        <span class="cxw">V = numCourses, E = len(prerequisites). Each node is expanded once (0 → 1 → 2); every later call on it stops at line 18 in O(1). Each edge triggers at most one call, so total calls ≤ V + E.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(V+E)</span>
+        <span class="cxw"><code>deps_map</code> stores all E edges, <code>state</code> holds V entries, and the recursion stack is up to V deep on a long chain (O(1) extra per frame).</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2><code>deps_map</code> (course → prerequisites)</h2><div class="rows" id="adj"></div></div>
+    <div class="panel"><h2><code>state</code> &amp; calls per node</h2><div class="arr" id="state"></div><div class="hint" style="margin-top:6px">calls = how many times <code>has_cycle(node)</code> was entered</div></div>
+    <div class="panel"><h2>Call stack</h2><div class="vars" id="vars"></div><div class="stack" id="stack"></div><div id="answer"></div></div>
+    <div class="panel"><h2>Hits on line 18 (<code>state[node] == 2</code>)</h2><div class="count" id="hitCount"></div><div class="hits" id="hits"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">numCourses, prerequisites:</label>
+    <input type="text" id="input" value="5, [[0,1],[0,2],[1,3],[2,3],[4,2]]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="2, [[1,0]]">#1 (→ true)</button>
+    <button class="preset" data-t="2, [[1,0],[0,1]]">#2 (→ false)</button>
+    <button class="preset" data-t="5, [[0,1],[0,2],[1,3],[2,3],[4,2]]">diamond (→ true)</button>
+    <button class="preset" data-t="5, [[0,1],[0,2],[1,3],[2,3],[2,4],[4,2]]">hit, then cycle (→ false)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">from</span> collections <span class="kw">import</span> defaultdict`,
+  ``,
+  ``,
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  ``,
+  `  <span class="kw">def</span> <span class="fn">canFinish</span>(self, numCourses: <span class="ty">int</span>, prerequisites: <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]]) -> <span class="ty">bool</span>:`,
+  `    deps_map = defaultdict(<span class="ty">set</span>)`,
+  `    <span class="kw">for</span> course, prereq <span class="kw">in</span> prerequisites:`,
+  `      deps_map[course].add(prereq)`,
+  ``,
+  `    <span class="cm"># 0 unvisited, 1 visiting, 2 visited</span>`,
+  `    state = [<span class="bool">0</span>] * numCourses`,
+  ``,
+  `    <span class="kw">def</span> <span class="fn">has_cycle</span>(node) -> <span class="ty">bool</span>:`,
+  `        <span class="kw">if</span> state[node] == <span class="bool">1</span>:`,
+  `            <span class="kw">return</span> <span class="bool">True</span>`,
+  `        `,
+  `        <span class="kw">if</span> state[node] == <span class="bool">2</span>:`,
+  `            <span class="kw">return</span> <span class="bool">False</span>`,
+  ``,
+  `        state[node] = <span class="bool">1</span>`,
+  `        <span class="kw">for</span> x <span class="kw">in</span> deps_map[node]:`,
+  `            <span class="kw">if</span> <span class="fn">has_cycle</span>(x):`,
+  `                <span class="kw">return</span> <span class="bool">True</span>`,
+  ``,
+  `        state[node] = <span class="bool">2</span>`,
+  `        <span class="kw">return</span> <span class="bool">False</span>`,
+  ``,
+  `    <span class="kw">for</span> i <span class="kw">in</span> range(numCourses):`,
+  `        <span class="kw">if</span> <span class="fn">has_cycle</span>(i):`,
+  `            <span class="kw">return</span> <span class="bool">False</span>`,
+  ``,
+  `    <span class="kw">return</span> <span class="bool">True</span>`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let N = 0, EDGES = [], pos = [], steps = [], idx = 0, timer = null;   // EDGES as [course, prereq]
+const fmt = a => '{' + a.join(', ') + '}';
+
+function parse(str) {
+  const v = JSON.parse('[' + str + ']');
+  if (v.length !== 2) throw new Error('expected "numCourses, [[course, prereq], ...]"');
+  const [n, pr] = v;
+  if (!Number.isInteger(n) || n < 1 || n > 12) throw new Error('numCourses must be an integer from 1 to 12 (to fit on screen)');
+  if (!Array.isArray(pr)) throw new Error('prerequisites must be a list of [course, prereq] pairs');
+  if (pr.length > 24) throw new Error('at most 24 prerequisites (to keep the animation short)');
+  const seen = new Set();
+  pr.forEach(e => {
+    if (!Array.isArray(e) || e.length !== 2 || !e.every(x => Number.isInteger(x) && x >= 0 && x < n))
+      throw new Error(`bad pair ${JSON.stringify(e)}: courses must be 0..${n - 1}`);
+    const k = e[0] + '-' + e[1];
+    if (seen.has(k)) throw new Error(`duplicate pair ${JSON.stringify(e)}`);
+    seen.add(k);
+  });
+  return [n, pr];
+}
+
+// Layout: column = longest chain of incoming arrows (DFS roots on the left, deepest prerequisites on the right).
+const W = 640, H = 400, R = 21;
+function layout(n, edges) {
+  const preds = Array.from({length: n}, () => []);
+  edges.forEach(([u, v]) => { if (u !== v) preds[v].push(u); });
+  const lvl = Array(n).fill(null);
+  let left = n;
+  while (left) {
+    let ready = [...Array(n).keys()].filter(i => lvl[i] === null && preds[i].every(p => lvl[p] !== null));
+    if (!ready.length) ready = [[...Array(n).keys()].find(i => lvl[i] === null)];   // break a cycle
+    ready.forEach(i => {
+      const ps = preds[i].filter(p => lvl[p] !== null).map(p => lvl[p]);
+      lvl[i] = ps.length ? Math.max(...ps) + 1 : 0; left--;
+    });
+  }
+  const L = Math.max(...lvl) + 1, x0 = 50, x1 = W - 50, top = 64, bot = H - 44;
+  pos = [];
+  for (let c = 0; c < L; c++) {
+    const col = [...Array(n).keys()].filter(i => lvl[i] === c);
+    col.forEach((id, j) => {
+      const x = L === 1 ? W / 2 : x0 + c * (x1 - x0) / (L - 1);
+      let y = top + (j + 0.5) * (bot - top) / col.length;
+      if (col.length === 1) y += (c % 2 ? 26 : -26);
+      pos[id] = {x, y, lvl: c};
+    });
+  }
+  document.getElementById('gSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function edgePath(u, v) {
+  const a = pos[u], b = pos[v];
+  if (u === v) return `M${a.x - 9},${a.y - R + 1} C${a.x - 34},${a.y - R - 42} ${a.x + 34},${a.y - R - 42} ${a.x + 11},${a.y - R - 2}`;
+  const span = Math.abs(b.lvl - a.lvl);
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+  let bend = span <= 1 ? 0 : (span - 1) * 34 * (u % 2 ? 1 : -1);
+  if (EDGES.some(([p, q]) => p === v && q === u)) bend += 24;   // a 2-cycle: bow the two arrows apart
+  const cx = (a.x + b.x) / 2 + nx * bend, cy = (a.y + b.y) / 2 + ny * bend;
+  const sx = cx - a.x, sy = cy - a.y, sl = Math.hypot(sx, sy) || 1;
+  const ex = b.x - cx, ey = b.y - cy, el = Math.hypot(ex, ey) || 1;
+  const p1 = [a.x + sx / sl * R, a.y + sy / sl * R], p2 = [b.x - ex / el * (R + 3), b.y - ey / el * (R + 3)];
+  return `M${p1[0]},${p1[1]} Q${cx},${cy} ${p2[0]},${p2[1]}`;
+}
+
+// Mirrors the Python line by line. A Python set of small non-negative ints iterates in ascending order,
+// so deps_map[node] is walked sorted here.
+function simulate(n, prereqs) {
+  const out = [];
+  let deps = null, state = null, i = null, result = null;
+  const calls = Array(n).fill(0), stack = [], hits = [], explored = new Set();
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, deps: deps && deps.map(s => [...s]), state: state && [...state], calls: [...calls],
+    stack: stack.map(f => ({...f})), hits: hits.map(h => ({...h})), i, result, ...extra
+  });
+
+  deps = Array.from({length: n}, () => []);
+  snap(7, `<b>deps_map</b> = empty defaultdict(set).`, {built: 0});
+  prereqs.forEach(([course, prereq], k) => {
+    if (!deps[course].includes(prereq)) { deps[course].push(prereq); deps[course].sort((a, b) => a - b); }
+    snap(9, `Pair <b>[${course}, ${prereq}]</b>: course ${course} needs ${prereq}. deps_map[${course}] = <b>${fmt(deps[course])}</b>; edge <b>${course} → ${prereq}</b>.`,
+      {built: k + 1, newAdj: {u: course, v: prereq}});
+  });
+  state = Array(n).fill(0);
+  snap(12, `<b>state</b> = [${state.join(', ')}] — nothing visited yet.`);
+
+  function hasCycle(node, from) {
+    calls[node] += 1;
+    stack.push({node, from, x: null});
+    if (state[node] === 1) {
+      snap(16, `has_cycle(<b>${node}</b>): state[${node}] is <b>1</b> — ${node} is still on the current path, so we walked in a <b>circle</b>. Return <b>True</b>.`,
+        {cycle: node, cur: from !== null ? {u: from, v: node} : null});
+      stack.pop();
+      return true;
+    }
+    if (state[node] === 2) {
+      const how = from === null
+        ? `the outer loop asks about course <b>${node}</b>, but an earlier DFS already finished it`
+        : `reached <b>${node}</b> again, this time from <b>${from}</b>`;
+      hits.push({node, from, i});
+      snap(19, `<b>Visited twice!</b> ${how}. state[${node}] is <b>2</b>, so its subtree is known to be cycle-free → return <b>False</b> right away (call #${calls[node]} on ${node}).`,
+        {hit: node, cur: from !== null ? {u: from, v: node} : null, newHit: true});
+      stack.pop();
+      return false;
+    }
+    state[node] = 1;
+    explored.add(node);
+    snap(21, `has_cycle(<b>${node}</b>): first visit. Mark state[${node}] = <b>1</b> (on the path). ` +
+      (deps[node].length ? `Prerequisites to check: <b>${fmt(deps[node])}</b>.` : `It has no prerequisites.`), {hot: node});
+    for (const x of deps[node]) {
+      stack[stack.length - 1].x = x;
+      snap(23, `In has_cycle(${node}): <b>x = ${x}</b> → call has_cycle(<b>${x}</b>)` +
+        (state[x] === 2 ? ` — ${x} is already state 2, watch line 18…` : state[x] === 1 ? ` — ${x} is on the path!` : `.`),
+        {cur: {u: node, v: x}});
+      if (hasCycle(x, node)) {
+        snap(24, `has_cycle(${x}) returned <b>True</b>, so has_cycle(<b>${node}</b>) returns <b>True</b> too.`, {cycleUnwind: true});
+        stack.pop();
+        return true;
+      }
+    }
+    state[node] = 2;
+    snap(26, `All prerequisites of <b>${node}</b> are safe. state[${node}] = <b>2</b> (visited) → return <b>False</b>. Any later call on ${node} will stop at line 18.`, {hot: node});
+    stack.pop();
+    return false;
+  }
+
+  for (i = 0; i < n; i++) {
+    snap(29, `Outer loop: <b>i = ${i}</b> → call has_cycle(<b>${i}</b>)` + (state[i] === 2 ? ` (already state 2).` : `.`));
+    if (hasCycle(i, null)) {
+      result = false;
+      snap(31, `has_cycle(${i}) found a cycle → canFinish returns <b>False</b>.`, {final: true, cycleUnwind: true});
+      return out;
+    }
+  }
+  i = null; result = true;
+  const dup = hits.length;
+  snap(33, `No cycle anywhere → return <b>True</b>. Line 18 fired <b>${dup}</b> time${dup === 1 ? '' : 's'}: those were nodes reached again after they were already finished.`, {final: true});
+  return out;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => {
+    const on = k + 1 === s.line;
+    d.classList.toggle('hl', on);
+    d.classList.toggle('hitline', on && s.line === 19);
+    d.classList.toggle('cycline', on && (s.line === 16 || s.line === 24 || (s.line === 31)));
+  });
+  const msgEl = document.getElementById('msg');
+  msgEl.innerHTML = s.msg;
+  msgEl.classList.toggle('hit', s.hit !== undefined);
+
+  const st = s.state || Array(N).fill(0);
+  const onPath = s.stack.map(f => f.node);
+  const top = onPath.length ? onPath[onPath.length - 1] : null;
+  const pathEdges = new Set();
+  for (let k = 1; k < s.stack.length; k++) pathEdges.add(s.stack[k - 1].node + '-' + s.stack[k].node);
+  const cycleNodes = new Set();
+  if (s.cycle !== undefined || s.cycleUnwind) {
+    // the cycle = the part of the path from the repeated node to the top
+    const rep = s.cycle !== undefined ? s.cycle : null;
+    if (rep !== null) { const j = onPath.indexOf(rep); onPath.slice(j).forEach(v => cycleNodes.add(v)); }
+  }
+
+  let html = `<defs>` + [['gray', '#94a3b8'], ['light', '#cbd5e1'], ['amber', '#f59e0b'], ['blue', '#3b82f6'], ['green', '#16a34a'], ['red', '#e11d48']].map(([k, c]) =>
+    `<marker id="ah-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('') + `</defs>`;
+  const built = s.built === undefined ? EDGES.length : s.built;
+  const drawn = [];
+  EDGES.slice(0, built).forEach(([u, v], k) => {
+    let cls = '', m = 'gray';
+    const key = u + '-' + v;
+    const isCur = s.cur && s.cur.u === u && s.cur.v === v;
+    if (s.built !== undefined && k === built - 1) { cls = 'cur'; m = 'amber'; }
+    else if (isCur && s.cycle !== undefined) { cls = 'cyc'; m = 'red'; }
+    else if (isCur && s.hit !== undefined) { cls = 'hit'; m = 'green'; }
+    else if (isCur) { cls = 'cur'; m = 'amber'; }
+    else if (cycleNodes.has(u) && cycleNodes.has(v) && pathEdges.has(key)) { cls = 'cyc'; m = 'red'; }
+    else if (pathEdges.has(key)) { cls = 'path'; m = 'blue'; }
+    else if (st[u] === 2) { cls = 'used'; m = 'light'; }
+    drawn.push({cls, m, d: edgePath(u, v)});
+  });
+  const rank = c => ({used: 0, '': 1, path: 2, cyc: 3, hit: 3, cur: 3}[c]);
+  drawn.sort((a, b) => rank(a.cls) - rank(b.cls))
+    .forEach(e => html += `<path class="edge ${e.cls}" d="${e.d}" marker-end="url(#ah-${e.m})"/>`);
+
+  for (let i = 0; i < N; i++) {
+    const p = pos[i];
+    let cls = '';
+    if (cycleNodes.has(i)) cls = 'cyc';
+    else if (i === top && s.hit === undefined) cls = 'active';
+    else if (st[i] === 1) cls = 'visiting';
+    else if (st[i] === 2) cls = 'done';
+    let extra = '';
+    if (s.hit === i) extra = `<circle class="ring" cx="${p.x}" cy="${p.y}" r="${R + 8}"/><text class="tag" x="${p.x}" y="${p.y + R + 22}">state 2 → skip</text>`;
+    if (s.cycle === i) extra = `<circle class="ring red" cx="${p.x}" cy="${p.y}" r="${R + 8}"/><text class="tag red" x="${p.x}" y="${p.y + R + 22}">state 1 → cycle!</text>`;
+    html += `<g class="node ${cls}">${extra}<circle class="body" cx="${p.x}" cy="${p.y}" r="${R}"/><text class="lbl" x="${p.x}" y="${p.y}">${i}</text></g>`;
+    const bx = p.x + R * 0.85, by = p.y - R * 0.85;
+    html += `<g class="st s${st[i]}"><circle cx="${bx}" cy="${by}" r="10"/><text x="${bx}" y="${by}">${st[i]}</text></g>`;
+  }
+  document.getElementById('gSvg').innerHTML = html;
+
+  // deps_map
+  const topFrame = s.stack.length ? s.stack[s.stack.length - 1] : null;
+  const rows = [];
+  s.deps.forEach((list, u) => {
+    if (!list.length) return;
+    const isCur = topFrame && topFrame.node === u && s.hit === undefined && s.cycle === undefined;
+    const curFrame = s.stack.slice().reverse().find(f => f.node === u);
+    const cells = list.map(v => {
+      let c = '';
+      if (s.newAdj && s.newAdj.u === u && s.newAdj.v === v) c = 'add';
+      else if (curFrame && curFrame.x === v) c = 'cok';
+      else if (curFrame && curFrame.x !== null && v < curFrame.x) c = 'past';
+      return `<span class="c ${c}">${v}</span>`;
+    }).join('');
+    rows.push(`<div class="row ${isCur ? 'cur' : ''}"><span class="lbl">deps_map[${u}]</span>${cells}</div>`);
+  });
+  document.getElementById('adj').innerHTML = rows.join('') || '<span class="empty">empty — no prerequisites</span>';
+
+  // state + calls
+  document.getElementById('state').innerHTML = s.state === null ? '<span class="empty">not created yet</span>' :
+    s.state.map((v, i) => {
+      let c = 's' + v;
+      if (s.hit === i) c += ' hit';
+      else if (s.cycle === i) c = 'cyc';
+      else if (s.hot === i) c += ' hot';
+      return `<div class="cell ${c}"><span class="v">${v}</span><span class="ix">[${i}]</span><span class="calls">calls <b>${s.calls[i]}</b></span></div>`;
+    }).join('');
+
+  // call stack
+  document.getElementById('vars').innerHTML = s.i === null ? '' : `<span>i = <b>${s.i}</b></span>`;
+  document.getElementById('stack').innerHTML = s.stack.length ? s.stack.map((f, k) => {
+    const isTop = k === s.stack.length - 1;
+    let c = isTop ? 'top' : '';
+    if (isTop && s.hit !== undefined) c = 'hit';
+    if (isTop && s.cycle !== undefined) c = 'cyc';
+    const note = isTop && s.hit !== undefined ? ' <small>→ False (state 2)</small>'
+      : isTop && s.cycle !== undefined ? ' <small>→ True (state 1)</small>'
+      : f.x !== null ? ` <small>x = ${f.x}</small>` : '';
+    return `<div class="frame ${c}">has_cycle(${f.node})${note}</div>`;
+  }).join('') : '<span class="empty">' + (s.state ? 'empty' : '—') + '</span>';
+  document.getElementById('answer').innerHTML = s.final
+    ? `<div class="answer ${s.result ? 'yes' : 'no'}">return ${s.result ? 'True' : 'False'}</div>` : '';
+
+  // hits
+  document.getElementById('hitCount').innerHTML = `hits: <b>${s.hits.length}</b>`;
+  document.getElementById('hits').innerHTML = s.hits.length ? s.hits.map((h, k) =>
+    `<div class="${s.newHit && k === s.hits.length - 1 ? 'new' : ''}">node <b>${h.node}</b> ← ${h.from === null ? `outer loop (i = ${h.i})` : `from ${h.from} (i = ${h.i})`}</div>`).join('')
+    : '<span class="empty">none yet</span>';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let n, pr;
+  try { [n, pr] = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>2, [[1,0]]</code>.`;
+    return;
+  }
+  N = n; EDGES = pr.map(([course, prereq]) => [course, prereq]);
+  layout(N, EDGES);
+  steps = simulate(N, pr);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
