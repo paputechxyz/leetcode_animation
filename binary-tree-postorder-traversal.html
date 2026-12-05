@@ -21,22 +21,20 @@
   #treeSvg{width:100%;height:380px;display:block}
   .edge{stroke:var(--gray);stroke-width:3}
   .edge.on{stroke:var(--blue);stroke-width:5}
-  .edge.nulledge{stroke-dasharray:5 5;stroke-width:2;stroke:var(--amber)}
+  .edge.nulledge{stroke-dasharray:5 5;stroke-width:2;stroke:var(--red)}
   .node circle{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
   .node text{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
   .node.onstack circle{fill:var(--blue-soft);stroke:var(--blue)}
   .node.done circle{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
   .node.done text{fill:#166534}
   .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .node.pushed circle{fill:var(--blue-soft);stroke:var(--blue);stroke-width:5}
   .ord{font:700 11px Menlo,monospace;fill:#166534;text-anchor:middle;dominant-baseline:central}
   .ordbg{fill:#fff;stroke:var(--green);stroke-width:2}
-  .nullnode circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:3;stroke-dasharray:4 3}
-  .nullnode text{font-size:12px;fill:#b45309;text-anchor:middle;dominant-baseline:central}
-  .tag rect{stroke-width:1.5}
-  .tag text{font:700 11px Menlo,monospace;text-anchor:middle;dominant-baseline:central}
-  .tag.node rect{fill:var(--amber);stroke:#b45309} .tag.node text{fill:#fff}
-  .tag.top rect{fill:var(--blue);stroke:#1d4ed8} .tag.top text{fill:#fff}
-  .tag.prev rect{fill:#78716c;stroke:#57534e} .tag.prev text{fill:#fff}
+  .ordbg.fin{fill:var(--green);}
+  .ord.fin{fill:#fff}
+  .nullnode circle{fill:var(--red-soft);stroke:var(--red);stroke-width:2;stroke-dasharray:4 3}
+  .nullnode text{font-size:12px;fill:var(--red);text-anchor:middle;dominant-baseline:central}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
   .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
   .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
@@ -48,7 +46,7 @@
   pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
   pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
   pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
-  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.cm{color:#a8a29e}
 
   .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
   .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
@@ -58,25 +56,23 @@
   .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
   .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
   .cxw{color:#57534e;line-height:1.45}
-  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:.8fr 1fr 1.2fr;gap:18px}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:.7fr 1.3fr;gap:18px}
   .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
   .frame{font-family:Menlo,monospace;font-size:14px;padding:6px 10px;border-radius:6px;background:var(--blue-soft);border:1px solid #93c5fd;animation:pop .25s;display:flex;justify-content:space-between;gap:12px}
-  .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .frame.top{border-color:var(--blue);font-weight:700}
+  .frame.new{box-shadow:0 0 0 3px #bfdbfe}
   .frame .st{font-weight:500;color:#a8a29e;font-size:12px}
   .popped{font:13px Menlo,monospace;color:var(--muted);margin-top:8px}
+  .popped b{color:#b45309}
   .empty{color:var(--muted);font-style:italic;font-size:14px}
-  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font:14px Menlo,monospace;align-items:center}
-  .vars .k{color:var(--muted)}
-  .vars .val{font-weight:700}
-  .vars .chg{animation:pop .35s;color:#b45309}
+  .rlabel{font:12px Menlo,monospace;color:var(--muted);margin:4px 0 4px}
   .rarr{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:56px}
   .rc{display:flex;flex-direction:column;align-items:center;gap:3px}
   .rc .ix{font:11px Menlo,monospace;color:var(--muted)}
   .rc .v{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green)}
   .rc.new .v{animation:pop .35s;box-shadow:0 0 0 4px #bbf7d0}
-  .cmp{margin-top:12px;font-size:13px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;line-height:1.5}
-  .cmp .yes{color:var(--blue);font-weight:700}
-  .cmp .no{color:var(--green);font-weight:700}
+  .rc.pre .v{background:#faf8f4;border-color:#d6d3d1;color:#78716c}
+  .order{font-size:12.5px;color:var(--muted);margin-top:6px}
   .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
   @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
 
@@ -94,19 +90,19 @@
 </head>
 <body>
 <header>
-  <h1>145. Binary Tree Postorder Traversal — Iterative, one stack + prev pointer</h1>
-  <p>Dive left pushing every node. Peek at the top: if it has a right subtree we <b>haven't finished</b>, go there; otherwise both children are done, so <b>emit and pop</b> it. <code>prev</code> remembers the last node popped, which tells us when we're coming <i>back up</i> from the right.</p>
+  <h1>145. Binary Tree Postorder Traversal — Iterative, reversed root → right → left</h1>
+  <p>Postorder is <b>left, right, root</b>. Read backwards that's <b>root, right, left</b>, a preorder that's easy with one stack. Collect nodes in that order, then <b>reverse</b> the list at the end.</p>
 </header>
 
 <div class="wrap">
   <div class="panel">
-    <h2>Tree <span style="text-transform:none;letter-spacing:0">(small green badge = position in the output)</span></h2>
+    <h2>Tree <span style="text-transform:none;letter-spacing:0">(green badge = when it was appended; solid badge at the end = its final postorder position)</span></h2>
     <svg id="treeSvg"></svg>
     <div class="legend">
-      <span class="lg-new">not visited yet</span>
-      <span class="lg-active">current focus</span>
-      <span class="lg-stack">on the stack (waiting for its children)</span>
-      <span class="lg-done">emitted to result</span>
+      <span class="lg-new">not reached yet</span>
+      <span class="lg-active">just popped (current node)</span>
+      <span class="lg-stack">on the stack, waiting</span>
+      <span class="lg-done">appended to result</span>
     </div>
     <div class="msg" id="msg"></div>
   </div>
@@ -115,25 +111,23 @@
     <h2>Code (your solution)</h2>
     <pre class="code" id="code"></pre>
     <div class="idea">
-      <b>Postorder = left, right, root.</b> A node can only be emitted after <b>both</b> its subtrees are finished, so it has to
-      sit on the stack while we work below it.<br>
-      <b>The problem:</b> the top of the stack is seen twice when it has a right child: once coming up from the left, once coming
-      up from the right. We need to tell those apart.<br>
-      <b>The fix is <code>prev</code>.</b> In postorder, a node's right child is emitted right before the node itself. So if
-      <code>top.right is prev</code>, the right subtree was just finished → emit <code>top</code>. Otherwise, go explore the right.
+      <b>Why reverse?</b> Postorder (left, right, root) is hard with one stack, because a parent has to wait for both
+      children. Its mirror, <b>root, right, left</b>, needs no waiting: emit a node as soon as it's popped.<br>
+      <b>Why push left before right?</b> A stack is last-in, first-out. Pushing left first means <b>right is popped first</b>,
+      which gives root → right → left.<br>
+      <b>Then <code>result[::-1]</code></b> turns root → right → left into left → right → root: postorder.
     </div>
     <div class="cx">
       <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
-        <span class="cxw">Every node is pushed once and popped once. It's peeked at most twice (once before its right subtree, once after), so the total work is linear in the number of nodes n.</span></div>
-      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(h)</span>
-        <span class="cxw">The stack only ever holds one root-to-node path, so it's as deep as the tree's height h: O(log n) when balanced, O(n) for a skewed chain. The <code>result</code> list (O(n)) is the required output and not counted.</span></div>
+        <span class="cxw">Each of the n nodes is pushed once, popped once and appended once, all O(1). The final <code>result[::-1]</code> is one more O(n) pass.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw"><code>result</code> holds n values, and <code>result[::-1]</code> builds a second list of n. The stack itself stays small: about one waiting left child per level, so O(h), which is O(log n) when balanced and O(n) when skewed.</span></div>
     </div>
   </div>
 
   <div class="bottom">
     <div class="panel"><h2><code>stack</code> (top at the top)</h2><div class="stack" id="stack"></div><div id="popped"></div></div>
-    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div><div id="cmp"></div></div>
-    <div class="panel"><h2><code>result</code></h2><div class="rarr" id="result"></div><div id="answer"></div></div>
+    <div class="panel"><h2><code>result</code></h2><div id="result"></div><div id="answer"></div></div>
   </div>
 
   <div class="panel controls">
@@ -164,21 +158,24 @@
 <script>
 const CODE = [
   `<span class="kw">class</span> <span class="ty">Solution</span>:`,
-  `    <span class="kw">def</span> <span class="fn">postorderTraversal</span>(self, root: <span class="ty">Optional</span>[<span class="ty">TreeNode</span>]) -> <span class="ty">list</span>[<span class="ty">int</span>]:`,
+  `    <span class="kw">def</span> <span class="fn">postorderTraversal</span>(self, root: <span class="ty">TreeNode</span> | <span class="bool">None</span>) -> <span class="ty">list</span>[<span class="ty">int</span>]:`,
+  `        <span class="kw">if not</span> root:`,
+  `            <span class="kw">return</span> []`,
+  `        `,
   `        result = []`,
-  `        stack = []`,
-  `        node, prev = root, <span class="bool">None</span>`,
-  `        <span class="kw">while</span> node <span class="kw">or</span> stack:`,
-  `            <span class="kw">while</span> node:                 <span style="color:#a8a29e"># dive left, pushing</span>`,
-  `                stack.append(node)`,
-  `                node = node.left`,
-  `            top = stack[-1]`,
-  `            <span class="kw">if</span> top.right <span class="kw">and</span> top.right <span class="kw">is not</span> prev:`,
-  `                node = top.right          <span style="color:#a8a29e"># right not done yet</span>`,
-  `            <span class="kw">else</span>:`,
-  `                result.append(top.val)    <span style="color:#a8a29e"># both sides done</span>`,
-  `                prev = stack.pop()`,
-  `        <span class="kw">return</span> result`,
+  `        stack = [root]`,
+  `        `,
+  `        <span class="kw">while</span> stack:`,
+  `            node = stack.pop()`,
+  `            result.append(node.val)`,
+  `            `,
+  `            <span class="cm"># Push left first so right is processed first</span>`,
+  `            <span class="kw">if</span> node.left:`,
+  `                stack.append(node.left)`,
+  `            <span class="kw">if</span> node.right:`,
+  `                stack.append(node.right)`,
+  `                `,
+  `        <span class="kw">return</span> result[::-1]`,
 ];
 const codeEl = document.getElementById('code');
 codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
@@ -205,7 +202,7 @@ function buildTree(list) {
   return r;
 }
 
-const W = 640, H = 380, PADY = 50;
+const W = 640, H = 380, PADY = 40;
 function layout(r) {
   let x = 0; maxDepth = 0;
   (function walk(n, d) {
@@ -224,70 +221,48 @@ function layout(r) {
   document.getElementById('treeSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
 }
 
-const v = n => n ? n.val : 'None';
-
 function simulate(root) {
-  const out = [], stack = [], result = [], order = {};
-  let node = null, prev = null, top = null;
+  const out = [], result = [], order = {};
+  let stack = [], cur = null;
   const snap = (line, msg, extra = {}) => out.push({
-    line, msg, stack: stack.map(n => n.id), result: [...result], order: {...order},
-    node: node ? node.id : null, prev: prev ? prev.id : null, top: top ? top.id : null,
-    nodeV: v(node), prevV: v(prev), topV: v(top), ...extra
+    line, msg, stack: stack.map(n => n.id), result: result.map(n => n.val), order: {...order},
+    cur: cur ? cur.id : null, ...extra
   });
 
-  snap(3, `<b>result = []</b> — values get appended in postorder: left, right, root.`);
-  snap(4, `<b>stack = []</b> — holds the nodes whose subtrees aren't finished yet.`);
-  node = root; prev = null;
-  snap(5, `Start with <b>node = ${v(root)}</b> (the root) and <b>prev = None</b> (nothing emitted yet).`, {chg: ['node', 'prev']});
+  if (!root) {
+    snap(3, `<b>root is None</b> → the tree is empty.`);
+    snap(4, `Return <b>[]</b>.`, {final: true, rev: []});
+    return out;
+  }
+  snap(3, `root = <b>${root.val}</b>, not None → keep going.`);
+  snap(6, `<b>result = []</b> — will collect values in <b>root → right → left</b> order.`);
+  stack = [root];
+  snap(7, `<b>stack = [${root.val}]</b> — start with the root.`, {pushed: [root.id]});
 
-  while (node || stack.length) {
-    snap(6, node
-      ? `<b>node = ${node.val}</b> is not None → keep looping.`
-      : `node is None but the stack has <b>${stack.length}</b> node${stack.length > 1 ? 's' : ''} → keep looping.`,
-      {focus: node ? node.id : null});
-    while (node) {
-      stack.push(node);
-      snap(8, `Push <b>${node.val}</b>. We can't emit it yet — its left and right subtrees come first.`, {focus: node.id, pushed: node.id});
-      const from = node;
-      node = node.left;
-      snap(9, node
-        ? `Dive left: <b>node = ${from.val}.left = ${node.val}</b>.`
-        : `<b>${from.val}.left is None</b> → node = None, the dive stops here.`,
-        {focus: node ? node.id : null, chg: ['node'], nullCall: node ? null : {parent: from.id, side: 'left'}});
-    }
-    top = stack[stack.length - 1];
-    snap(10, `Peek at the top of the stack: <b>top = ${top.val}</b>. Its left subtree is finished.`, {focus: top.id, chg: ['top']});
-    const hasR = !!top.right, notPrev = hasR && top.right !== prev;
-    const cmp = {r: v(top.right), p: v(prev), hasR, notPrev};
-    if (hasR && notPrev) {
-      snap(11, `<b>${top.val}</b> has a right child <b>${top.right.val}</b> and it's <b>not</b> prev (${v(prev)}) → its right subtree hasn't been done yet.`, {focus: top.id, cmp});
-      node = top.right;
-      snap(12, `Go right: <b>node = ${node.val}</b>. Leave ${top.val} on the stack; we'll come back to it.`, {focus: node.id, chg: ['node']});
+  while (stack.length) {
+    snap(9, `Stack has <b>${stack.length}</b> node${stack.length > 1 ? 's' : ''} → loop.`);
+    cur = stack.pop();
+    snap(10, `Pop the top: <b>node = ${cur.val}</b>.`, {poppedV: cur.val});
+    result.push(cur); order[cur.id] = result.length;
+    snap(11, `Append <b>${cur.val}</b> right away (root comes first in root → right → left). result = ${JSON.stringify(result.map(n => n.val))}.`, {appended: result.length - 1});
+    if (cur.left) {
+      stack.push(cur.left);
+      snap(15, `${cur.val} has a left child → push <b>${cur.left.val}</b> first, so it sits <b>under</b> the right child and gets popped later.`, {pushed: [cur.left.id]});
     } else {
-      snap(11, hasR
-        ? `<b>${top.val}.right is prev (${prev.val})</b> → we just came back up from the right subtree. Both sides are done.`
-        : `<b>${top.val}</b> has no right child → nothing left below it. Both sides are done.`,
-        {focus: top.id, cmp});
-      result.push(top.val); order[top.id] = result.length;
-      snap(14, `<b>Append ${top.val}</b> → result = ${JSON.stringify(result)}.`, {focus: top.id, appended: result.length - 1});
-      prev = stack.pop();
-      snap(15, `Pop <b>${prev.val}</b> and set <b>prev = ${prev.val}</b>, so its parent will know this subtree is finished.`, {focus: prev.id, chg: ['prev'], poppedV: prev.val});
+      snap(14, `${cur.val}.left is None → nothing to push.`, {nullSide: 'left'});
+    }
+    if (cur.right) {
+      stack.push(cur.right);
+      snap(17, `${cur.val} has a right child → push <b>${cur.right.val}</b> on top, so it's popped <b>next</b>.`, {pushed: [cur.right.id]});
+    } else {
+      snap(16, `${cur.val}.right is None → nothing to push.`, {nullSide: 'right'});
     }
   }
-  top = null;
-  snap(6, root ? `node is None and the stack is empty → the loop ends.` : `root is None and the stack is empty → the loop never runs.`);
-  snap(16, `Return <b>${JSON.stringify(result)}</b>.`, {final: true});
+  cur = null;
+  snap(9, `Stack is empty → loop ends. result = <b>${JSON.stringify(result.map(n => n.val))}</b> is root → right → left.`);
+  const rev = result.map(n => n.val).reverse();
+  snap(19, `Reverse it: <b>result[::-1] = ${JSON.stringify(rev)}</b> — left → right → root, the postorder.`, {final: true, rev});
   return out;
-}
-
-function tagSvg(x, y, labels) {
-  let h = '';
-  const w = 40, gap = 4, total = labels.length * w + (labels.length - 1) * gap;
-  labels.forEach((l, k) => {
-    const cx = x - total / 2 + k * (w + gap) + w / 2;
-    h += `<g class="tag ${l}"><rect x="${cx - w / 2}" y="${y - 9}" width="${w}" height="18" rx="6"/><text x="${cx}" y="${y}">${l}</text></g>`;
-  });
-  return h;
 }
 
 function render() {
@@ -297,65 +272,60 @@ function render() {
 
   const svg = document.getElementById('treeSvg');
   let html = '';
-  if (!nodes.length) {
+  const n = nodes.length;
+  if (!n) {
     html = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8a29e" font-size="18">empty tree (root = None)</text>`;
   } else {
-    const onStack = new Set(s.stack);
-    nodes.forEach(n => [n.left, n.right].forEach(c => {
+    const onStack = new Set(s.stack), pushed = new Set(s.pushed || []);
+    nodes.forEach(p => [p.left, p.right].forEach(c => {
       if (!c) return;
-      const on = onStack.has(n.id) && onStack.has(c.id);
-      html += `<line class="edge ${on ? 'on' : ''}" x1="${n.px}" y1="${n.py}" x2="${c.px}" y2="${c.py}"/>`;
+      const on = p.id === s.cur && (onStack.has(c.id));
+      html += `<line class="edge ${on ? 'on' : ''}" x1="${p.px}" y1="${p.py}" x2="${c.px}" y2="${c.py}"/>`;
     }));
-    let ghost = null;
-    if (s.nullCall && !s.final) {
-      const p = nodes[s.nullCall.parent];
-      ghost = {x: p.px - 30, y: p.py + Math.max(rowH, 60) * 0.55};
-      html += `<line class="edge nulledge" x1="${p.px}" y1="${p.py}" x2="${ghost.x}" y2="${ghost.y}"/>`;
-      html += `<g class="nullnode"><circle cx="${ghost.x}" cy="${ghost.y}" r="13"/><text x="${ghost.x}" y="${ghost.y}">∅</text></g>`;
+    if (s.nullSide && s.cur !== null) {
+      const p = nodes[s.cur], dx = s.nullSide === 'left' ? -30 : 30;
+      const gx = p.px + dx, gy = p.py + Math.max(rowH, 60) * 0.55;
+      html += `<line class="edge nulledge" x1="${p.px}" y1="${p.py}" x2="${gx}" y2="${gy}"/>`;
+      html += `<g class="nullnode"><circle cx="${gx}" cy="${gy}" r="12"/><text x="${gx}" y="${gy}">∅</text></g>`;
     }
-    nodes.forEach(n => {
+    nodes.forEach(p => {
       let cls = '';
-      if (n.id === s.focus && !s.final) cls = 'active';
-      else if (s.order[n.id]) cls = 'done';
-      else if (onStack.has(n.id)) cls = 'onstack';
-      html += `<g class="node ${cls}"><circle cx="${n.px}" cy="${n.py}" r="22"/><text x="${n.px}" y="${n.py}">${n.val}</text></g>`;
-      if (s.order[n.id]) {
-        html += `<circle class="ordbg" cx="${n.px + 20}" cy="${n.py + 18}" r="9"/><text class="ord" x="${n.px + 20}" y="${n.py + 18}">${s.order[n.id]}</text>`;
+      if (p.id === s.cur && !s.final) cls = 'active';
+      else if (pushed.has(p.id)) cls = 'pushed';
+      else if (s.order[p.id]) cls = 'done';
+      else if (onStack.has(p.id)) cls = 'onstack';
+      html += `<g class="node ${cls}"><circle cx="${p.px}" cy="${p.py}" r="22"/><text x="${p.px}" y="${p.py}">${p.val}</text></g>`;
+      const o = s.order[p.id];
+      if (o) {
+        const shown = s.final ? n - o + 1 : o, fin = s.final ? 'fin' : '';
+        html += `<circle class="ordbg ${fin}" cx="${p.px + 20}" cy="${p.py + 18}" r="9"/><text class="ord ${fin}" x="${p.px + 20}" y="${p.py + 18}">${shown}</text>`;
       }
     });
-    if (!s.final) {
-      const tags = {};
-      const add = (id, l) => { if (id !== null) (tags[id] = tags[id] || []).push(l); };
-      add(s.node, 'node'); add(s.top, 'top'); add(s.prev, 'prev');
-      Object.entries(tags).forEach(([id, ls]) => { const n = nodes[id]; html += tagSvg(n.px, n.py - 34, ls); });
-      if (ghost && s.node === null) html += tagSvg(ghost.x, ghost.y + 26, ['node']);
-    }
   }
   svg.innerHTML = html;
 
   // stack
+  const pushed = new Set(s.pushed || []);
   const stEl = document.getElementById('stack');
   stEl.innerHTML = s.stack.length
-    ? s.stack.map((id, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>${nodes[id].val}</span>` +
-        `<span class="st">${k === s.stack.length - 1 ? '← stack[-1]' : ''}${s.pushed === id ? ' pushed' : ''}</span></div>`).join('')
+    ? s.stack.map((id, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''} ${pushed.has(id) ? 'new' : ''}"><span>${nodes[id].val}</span>` +
+        `<span class="st">${k === s.stack.length - 1 ? '← popped next' : ''}${pushed.has(id) ? ' (pushed)' : ''}</span></div>`).join('')
     : '<span class="empty">empty</span>';
-  document.getElementById('popped').innerHTML = s.poppedV !== undefined ? `<div class="popped">popped → <b>${s.poppedV}</b></div>` : '';
-
-  // vars
-  const chg = new Set(s.chg || []);
-  const row = (k, val) => `<span class="k">${k}</span><span class="val ${chg.has(k) ? 'chg' : ''}">${val}</span>`;
-  document.getElementById('vars').innerHTML = row('node', s.nodeV) + row('top', s.topV) + row('prev', s.prevV);
-  document.getElementById('cmp').innerHTML = s.cmp
-    ? `<div class="cmp">top.right = ${s.cmp.r}<br>` +
-      (s.cmp.hasR ? `top.right is not prev (${s.cmp.p}) → ${s.cmp.notPrev ? 'True' : 'False'}<br>` : `→ falsy, short-circuit<br>`) +
-      (s.cmp.hasR && s.cmp.notPrev ? '<span class="yes">True → go right</span>' : '<span class="no">False → emit &amp; pop</span>') + '</div>'
-    : '';
+  document.getElementById('popped').innerHTML = s.cur !== null && !s.final
+    ? `<div class="popped">node = <b>${nodes[s.cur].val}</b></div>` : '';
 
   // result
-  const rEl = document.getElementById('result');
-  rEl.innerHTML = s.result.map((x, i) => `<div class="rc ${s.appended === i ? 'new' : ''}"><span class="v">${x}</span><span class="ix">[${i}]</span></div>`).join('')
-    || '<span class="empty">[]</span>';
-  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return ${JSON.stringify(s.result)}</div>` : '';
+  const cell = (x, i, cls) => `<div class="rc ${cls}"><span class="v">${x}</span><span class="ix">[${i}]</span></div>`;
+  let rh = `<div class="rlabel">result (root → right → left)</div><div class="rarr">` +
+    (s.result.map((x, i) => cell(x, i, s.final ? 'pre' : (s.appended === i ? 'new' : ''))).join('') || '<span class="empty">[]</span>') + '</div>';
+  if (s.final && s.result.length) {
+    rh += `<div class="rlabel" style="margin-top:10px">result[::-1] (left → right → root)</div><div class="rarr">` +
+      s.rev.map((x, i) => cell(x, i, 'new')).join('') + '</div>';
+  } else if (!s.final) {
+    rh += `<div class="order">Reversed at the end with <code>result[::-1]</code>.</div>`;
+  }
+  document.getElementById('result').innerHTML = rh;
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return ${JSON.stringify(s.rev)}</div>` : '';
 
   document.getElementById('slider').value = idx;
   document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
