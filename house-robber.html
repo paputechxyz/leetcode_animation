@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>198. House Robber — Bottom-up DP Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #svg{width:100%;height:330px;display:block}
+  .house path{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .3s}
+  .house text{font:700 17px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .house.cur path{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .house.done path{fill:var(--gray-soft);stroke:#b6b0a6}
+  .house.robbed path{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .house.robbed text{fill:#166534}
+  .house.skipped path{fill:var(--gray-soft);stroke:var(--gray)}
+  .house.skipped text{fill:#a8a29e}
+  .mc rect{fill:#fff;stroke:#d6d3d1;stroke-width:2;stroke-dasharray:4 3;transition:all .3s}
+  .mc text{font:700 17px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#c0b9ae}
+  .mc.filled rect{fill:var(--blue-soft);stroke:var(--blue);stroke-dasharray:none}
+  .mc.filled text{fill:#1e3a8a}
+  .mc.new rect{fill:var(--green-soft);stroke:var(--green);stroke-width:4;stroke-dasharray:none}
+  .mc.new text{fill:#166534}
+  .mc.target rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:3;stroke-dasharray:5 3}
+  .mc.src rect{stroke-width:4}
+  .mc.ans rect{fill:var(--green-soft);stroke:var(--green);stroke-width:5;stroke-dasharray:none}
+  .mc.ans text{fill:#166534}
+  .ix{font:11px Menlo,monospace;fill:var(--muted);text-anchor:middle}
+  .rowlab{font:600 11px sans-serif;fill:var(--muted)}
+  .arr{fill:none;stroke-width:2.5}
+  .arr.win{stroke:var(--green)}
+  .arr.lose{stroke:var(--red);stroke-dasharray:6 4;opacity:.75}
+  .arr.tie{stroke:var(--blue)}
+  .alab{font:700 11px sans-serif;text-anchor:middle}
+  .alab.win{fill:var(--green)}.alab.lose{fill:var(--red)}.alab.tie{fill:var(--blue)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-cur::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-fill::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-win::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-lose::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-done::before{background:var(--gray-soft);border-color:var(--gray)!important}
+
+  pre.code{margin:0;font:12.5px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.num{color:#c2410c}.cm{color:#a8a29e}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font:14px Menlo,monospace;background:#faf8f4}
+  .opt .t{font:700 11px sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+  .opt .v{font-size:20px;font-weight:700;margin-top:4px}
+  .opt.win{border-color:var(--green);background:var(--green-soft)}
+  .opt.win .v{color:#166534}
+  .opt.lose{border-color:#fda4af;background:var(--red-soft);opacity:.8}
+  .opt.lose .v{color:var(--red)}
+  .opt.tie{border-color:var(--blue);background:var(--blue-soft)}
+  .verdict{margin-top:10px;font:14px Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font:14px Menlo,monospace;align-items:center}
+  .vars .k{color:var(--muted)}
+  .vars .val{font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  .robbed{margin-top:8px;font-size:13.5px;color:#57534e}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>198. House Robber — Bottom-up DP (rob it or skip it)</h1>
+  <p><code>memo[k]</code> = the most you can rob from the <b>first k houses</b>. At house i, either <b>rob it</b> (nums[i] + memo[i−1], skipping its neighbor) or <b>skip it</b> (keep memo[i]). Take the bigger one.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Houses &amp; memo <span style="text-transform:none;letter-spacing:0">(memo[k] sits under house k−1: the best total once that house is considered)</span></h2>
+    <svg id="svg"></svg>
+    <div class="legend">
+      <span class="lg-cur">current house / cell being filled</span>
+      <span class="lg-fill">memo filled</span>
+      <span class="lg-win">winning option / house robbed</span>
+      <span class="lg-lose">losing option</span>
+      <span class="lg-done">house skipped (final plan)</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Why the extra slot?</b> <code>memo</code> has n + 1 cells so that <code>memo[0] = 0</code> means "no houses yet". Then
+      <code>memo[i − 1]</code> is always valid, even at i = 1.<br>
+      <b>The recurrence:</b> if you rob house i you can't rob house i−1, so you add nums[i] to the best of the first i−1 houses,
+      <code>memo[i − 1]</code>. If you skip it, the best is whatever the first i houses gave, <code>memo[i]</code>.<br>
+      <b>Answer:</b> <code>memo[n]</code>, the best over all houses.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">One pass over the n houses. Each step reads two earlier memo cells and does one max(), so O(1) per house.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw">The memo list has n + 1 entries. Each step only reads the last two, so two variables would bring it down to O(1).</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2>Rob or skip?</h2><div id="choice"></div></div>
+    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">nums:</label>
+    <input type="text" id="input" value="[2,7,9,3,1,6]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[1,2,3,1]">#1 (→ 4)</button>
+    <button class="preset" data-t="[2,7,9,3,1]">#2 (→ 12)</button>
+    <button class="preset" data-t="[2,1,1,2]">[2,1,1,2] (→ 4)</button>
+    <button class="preset" data-t="[]">[] (→ 0)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">def</span> <span class="fn">rob_houses</span>(nums):`,
+  `    <span class="cm"># Stopping criteria</span>`,
+  `    stop = len(nums)`,
+  `    `,
+  `    <span class="cm"># Base case</span>`,
+  `    <span class="kw">if</span> stop == <span class="num">0</span>:`,
+  `        <span class="kw">return</span> <span class="num">0</span>`,
+  `    `,
+  `    memo = [<span class="num">0</span>] * (stop+<span class="num">1</span>)`,
+  `    memo[<span class="num">1</span>] = nums[<span class="num">0</span>]`,
+  `    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="num">1</span>, stop):`,
+  `        <span class="cm"># Stores the maximum of the following two values at memo[i + 1]:</span>`,
+  `        <span class="cm">#   1. The sum of the amount of the current house, given by nums[i], and the</span>`,
+  `        <span class="cm">#      amount robbed till the house before the previous one, given by memo[i-1]</span>`,
+  `        <span class="cm">#   2. The amount robbed till the previous house so far, given by memo[i].</span>`,
+  `        memo[i + <span class="num">1</span>] = max(nums[i] + memo[i - <span class="num">1</span>], memo[i])`,
+  `    <span class="kw">return</span> memo[stop]`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let steps = [], idx = 0, timer = null;
+
+function parse(str) {
+  const s = str.trim();
+  const arr = JSON.parse(s.startsWith('[') ? s : '[' + s + ']');
+  if (!Array.isArray(arr) || arr.some(v => !Number.isInteger(v) || v < 0)) throw new Error('expected non-negative integers like [2,7,9,3,1]');
+  if (arr.length > 12) throw new Error('keep it to 12 houses or fewer so it fits');
+  return arr;
+}
+
+// which houses the optimal plan robs (walk memo backwards; not part of the solution, just for the final picture)
+function plan(nums, memo) {
+  const robbed = new Set();
+  let k = nums.length;
+  while (k > 0) {
+    if (k >= 2 && memo[k] === memo[k - 1]) k -= 1;
+    else { robbed.add(k - 1); k -= 2; }
+  }
+  return robbed;
+}
+
+function simulate(nums) {
+  const out = [], n = nums.length;
+  let stop = null, memo = null, i = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, nums, stop, i, memo: memo ? [...memo] : null, ...extra
+  });
+
+  stop = n;
+  snap(3, `<b>stop = len(nums) = ${n}</b> — there are ${n} house${n === 1 ? '' : 's'}.`);
+  if (stop === 0) {
+    snap(7, `stop == 0 → no houses to rob. <b>return 0</b>.`, {final: 0});
+    return out;
+  }
+  snap(6, `stop = ${n} ≠ 0 → there's at least one house, keep going.`);
+  memo = new Array(n + 1).fill(0);
+  snap(9, `<b>memo = [0] * ${n + 1}</b>. memo[k] will hold the best total from the first k houses; memo[0] = 0 (no houses).`, {filled: 1});
+  memo[1] = nums[0];
+  snap(10, `<b>memo[1] = nums[0] = ${nums[0]}</b>. With one house, rob it.`, {filled: 2, fresh: 1, cur: 0});
+  for (i = 1; i < n; i++) {
+    const rob = nums[i] + memo[i - 1], skip = memo[i];
+    const winner = rob > skip ? 'rob' : rob < skip ? 'skip' : 'tie';
+    snap(16, `House <b>i = ${i}</b> (${nums[i]}). Rob it: nums[${i}] + memo[${i - 1}] = ${nums[i]} + ${memo[i - 1]} = <b>${rob}</b>. Skip it: memo[${i}] = <b>${skip}</b>.`,
+      {filled: i + 1, target: i + 1, cur: i, opt: {rob, skip, winner, a: nums[i], b: memo[i - 1]}});
+    memo[i + 1] = Math.max(rob, skip);
+    snap(16, winner === 'rob'
+      ? `Robbing wins: <b>memo[${i + 1}] = ${memo[i + 1]}</b>. Taking house ${i} beats keeping memo[${i}].`
+      : winner === 'skip'
+        ? `Skipping wins: <b>memo[${i + 1}] = ${memo[i + 1]}</b>. House ${i} isn't worth giving up house ${i - 1}'s total.`
+        : `It's a tie (${rob} = ${skip}): <b>memo[${i + 1}] = ${memo[i + 1]}</b> either way.`,
+      {filled: i + 2, fresh: i + 1, cur: i, opt: {rob, skip, winner, a: nums[i], b: memo[i - 1]}, decided: true});
+  }
+  i = null;
+  const robbed = plan(nums, memo);
+  snap(17, `Loop done. <b>return memo[${n}] = ${memo[n]}</b>, the best total over all ${n} houses.`,
+    {filled: n + 1, final: memo[n], robbed});
+  return out;
+}
+
+const W = 640, H = 330, HY = 90, MY = 210, CW = 54;
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const n = s.nums.length, cols = n + 1;
+  const svg = document.getElementById('svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let h = '';
+  if (!n) {
+    h = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8a29e" font-size="18">no houses</text>`;
+  } else {
+    const gap = 8, cw = Math.min(CW, (W - 90 - gap * (cols - 1)) / cols);
+    const x0 = 70 + ((W - 80) - (cols * cw + (cols - 1) * gap)) / 2;
+    const C = c => x0 + c * (cw + gap) + cw / 2;   // column c: house c-1 above, memo[c] below
+    h += `<text class="rowlab" x="8" y="${HY + 4}">nums</text><text class="rowlab" x="8" y="${MY + 4}">memo</text>`;
+    // houses
+    for (let k = 0; k < n; k++) {
+      const cx = C(k + 1), w = cw, top = HY - 30, base = HY + 24;
+      let cls = '';
+      if (s.robbed) cls = s.robbed.has(k) ? 'robbed' : 'skipped';
+      else if (s.cur === k) cls = 'cur';
+      else if (s.cur !== undefined && s.cur !== null && k < s.cur) cls = 'done';
+      h += `<g class="house ${cls}"><path d="M${cx - w / 2},${base} L${cx - w / 2},${HY - 8} L${cx},${top} L${cx + w / 2},${HY - 8} L${cx + w / 2},${base} Z"/>` +
+           `<text x="${cx}" y="${HY + 8}">${s.nums[k]}</text></g>`;
+      h += `<text class="ix" x="${cx}" y="${base + 16}">house ${k}</text>`;
+    }
+    // arrows (behind memo cells)
+    if (s.opt) {
+      const t = s.target !== undefined ? s.target : s.fresh;
+      const i = t - 1;
+      const cls = w => s.opt.winner === 'tie' ? 'tie' : (s.opt.winner === w ? 'win' : 'lose');
+      // rob: house i + memo[i-1] -> memo[i+1]
+      const tx = C(t), ty = MY - 22;
+      h += `<path class="arr ${cls('rob')}" d="M${C(i + 1)},${HY + 26} L${tx},${ty}"/>`;
+      h += `<path class="arr ${cls('rob')}" d="M${C(i - 1)},${MY - 22} Q${(C(i - 1) + tx) / 2},${MY - 70} ${tx - 6},${ty}"/>`;
+      h += `<text class="alab ${cls('rob')}" x="${(C(i - 1) + tx) / 2}" y="${MY - 60}">rob: ${s.opt.a} + ${s.opt.b}</text>`;
+      // skip: memo[i] -> memo[i+1]
+      h += `<path class="arr ${cls('skip')}" d="M${C(i)},${MY + 24} Q${(C(i) + tx) / 2},${MY + 58} ${tx},${MY + 24}"/>`;
+      h += `<text class="alab ${cls('skip')}" x="${(C(i) + tx) / 2}" y="${MY + 62}">skip: ${s.opt.skip}</text>`;
+    }
+    // memo cells
+    if (s.memo) {
+      for (let c = 0; c < cols; c++) {
+        let cls = '';
+        const filled = c < s.filled;
+        if (s.final !== undefined && c === n) cls = 'ans';
+        else if (s.fresh === c) cls = 'new';
+        else if (s.target === c) cls = 'target';
+        else if (filled) cls = 'filled';
+        if (s.opt && s.target !== undefined && (c === s.target - 2 || c === s.target - 1)) cls += ' src';
+        const txt = filled || cls.includes('ans') ? s.memo[c] : (s.target === c ? '?' : '·');
+        h += `<g class="mc ${cls}"><rect x="${C(c) - cw / 2}" y="${MY - 22}" width="${cw}" height="44" rx="8"/><text x="${C(c)}" y="${MY}">${txt}</text></g>`;
+        h += `<text class="ix" x="${C(c)}" y="${MY + 38}">[${c}]</text>`;
+      }
+    } else {
+      h += `<text class="rowlab" x="${C(0)}" y="${MY + 4}">(not created yet)</text>`;
+    }
+  }
+  svg.innerHTML = h;
+
+  // choice panel
+  const o = s.opt;
+  const box = (title, formula, v, k) => {
+    const c = !o ? '' : o.winner === 'tie' ? 'tie' : o.winner === k ? 'win' : 'lose';
+    return `<div class="opt ${s.decided ? c : ''}"><div class="t">${title}</div>${formula}<div class="v">${v}</div></div>`;
+  };
+  document.getElementById('choice').innerHTML = o
+    ? `<div class="choice">${box('1 · rob house ' + s.i, `nums[${s.i}] + memo[${s.i - 1}]<br>= ${o.a} + ${o.b}`, o.rob, 'rob')}` +
+      `${box('2 · skip house ' + s.i, `memo[${s.i}]<br>&nbsp;`, o.skip, 'skip')}</div>` +
+      `<div class="verdict">memo[${s.i + 1}] = max(${o.rob}, ${o.skip}) = <b>${s.decided ? Math.max(o.rob, o.skip) : '?'}</b></div>`
+    : `<span class="empty">${s.final !== undefined ? 'done' : 'the loop starts at i = 1'}</span>`;
+
+  // vars
+  const show = v => v === null || v === undefined ? '—' : v;
+  document.getElementById('vars').innerHTML =
+    `<span class="k">stop</span><span class="val">${show(s.stop)}</span>` +
+    `<span class="k">i</span><span class="val">${show(s.i)}</span>` +
+    `<span class="k">memo</span><span class="val">${s.memo ? '[' + s.memo.map((v, c) => c < s.filled ? v : '·').join(', ') + ']' : '—'}</span>`;
+  document.getElementById('answer').innerHTML = s.final !== undefined
+    ? `<div class="answer">return ${s.final}</div>` +
+      (s.robbed ? `<div class="robbed">One best plan: rob houses <b>${[...s.robbed].sort((a, b) => a - b).join(', ')}</b> (values ${[...s.robbed].sort((a, b) => a - b).map(k => s.nums[k]).join(' + ')} = ${s.final}). Found by walking memo backwards; the code itself only returns the total.</div>` : '')
+    : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let input;
+  try { input = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}.`;
+    return;
+  }
+  steps = simulate(input);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>

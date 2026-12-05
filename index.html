@@ -66,6 +66,7 @@ const GROUPS = [
   {key: 'bits',     name: 'Bits & Math',             desc: 'binary arithmetic, bit shifts',               c: '#64748b', soft: '#f1f5f9'},
   {key: 'sort',     name: 'Sorting & Counting',      desc: 'sort first, then one greedy pass',            c: '#db2777', soft: '#fce7f3'},
   {key: 'select',   name: 'Quickselect & Partition', desc: 'partition around a pivot (quickselect, quicksort)', c: '#ea580c', soft: '#ffedd5'},
+  {key: 'dp',       name: 'Dynamic Programming',     desc: 'build answers from smaller subproblems',      c: '#4f46e5', soft: '#e0e7ff'},
   {key: 'sysdesign', name: 'System Design',          desc: 'architecture write-ups with charts',          c: '#0891b2', soft: '#cffafe'},
 ];
 
@@ -107,6 +108,8 @@ const PROBLEMS = [
   // Quickselect & Partition
   {n: 215, title: 'Kth Largest Element in an Array', slug: 'kth-largest-element-in-an-array', g: 'select', tech: 'Quickselect (Lomuto partition)', tags: ['quickselect', 'partition', 'array']},
   {n: null, title: 'Quick Sort (in place)', slug: 'quick-sort-in-place', g: 'select', tech: 'Lomuto partition, recurse on both sides', tags: ['sorting', 'partition', 'recursion']},
+  // Dynamic Programming
+  {n: 198, title: 'House Robber', slug: 'house-robber', g: 'dp', tech: 'Bottom-up DP (rob it or skip it)', tags: ['1D DP', 'array']},
   // System Design
   {n: null, title: 'Discord-style Chat on Elixir / Phoenix', slug: 'system-design/discord-chat-elixir-phoenix', g: 'sysdesign', tech: 'Phoenix Channels + one GenServer per guild', tags: ['Elixir', 'WebSockets', 'fan-out']},
 ];
