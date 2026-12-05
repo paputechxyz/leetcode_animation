@@ -65,7 +65,7 @@ const GROUPS = [
   {key: 'heap',     name: 'Heap / Priority Queue',   desc: 'always take the smallest next',               c: '#f59e0b', soft: '#fef3c7'},
   {key: 'bits',     name: 'Bits & Math',             desc: 'binary arithmetic, bit shifts',               c: '#64748b', soft: '#f1f5f9'},
   {key: 'sort',     name: 'Sorting & Counting',      desc: 'sort first, then one greedy pass',            c: '#db2777', soft: '#fce7f3'},
-  {key: 'select',   name: 'Quickselect & Partition', desc: 'partition around a pivot, recurse into one side', c: '#ea580c', soft: '#ffedd5'},
+  {key: 'select',   name: 'Quickselect & Partition', desc: 'partition around a pivot (quickselect, quicksort)', c: '#ea580c', soft: '#ffedd5'},
   {key: 'sysdesign', name: 'System Design',          desc: 'architecture write-ups with charts',          c: '#0891b2', soft: '#cffafe'},
 ];
 
@@ -106,6 +106,7 @@ const PROBLEMS = [
   {n: 274, title: 'H-Index', slug: 'h-index', g: 'sort', tech: 'Sort descending, then grow h', tags: ['sorting', 'array', 'greedy']},
   // Quickselect & Partition
   {n: 215, title: 'Kth Largest Element in an Array', slug: 'kth-largest-element-in-an-array', g: 'select', tech: 'Quickselect (Lomuto partition)', tags: ['quickselect', 'partition', 'array']},
+  {n: null, title: 'Quick Sort (in place)', slug: 'quick-sort-in-place', g: 'select', tech: 'Lomuto partition, recurse on both sides', tags: ['sorting', 'partition', 'recursion']},
   // System Design
   {n: null, title: 'Discord-style Chat on Elixir / Phoenix', slug: 'system-design/discord-chat-elixir-phoenix', g: 'sysdesign', tech: 'Phoenix Channels + one GenServer per guild', tags: ['Elixir', 'WebSockets', 'fan-out']},
 ];
