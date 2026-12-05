@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>215. Kth Largest Element in an Array — Quickselect Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9; --purple:#7c3aed; --purple-soft:#ede9fe;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #arrSvg{width:100%;height:260px;display:block}
+  .cell rect{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .3s}
+  .cell text{font:700 18px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .cell.le rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .cell.gt rect{fill:var(--red-soft);stroke:var(--red)}
+  .cell.pivot rect{fill:var(--purple-soft);stroke:var(--purple);stroke-width:3.5}
+  .cell.cur rect{stroke:var(--amber);stroke-width:5}
+  .cell.out rect{fill:var(--gray-soft);stroke:var(--gray)}
+  .cell.out text{fill:#b6b0a6}
+  .cell.found rect{fill:var(--green-soft);stroke:var(--green);stroke-width:5}
+  .cell.found text{fill:#166534}
+  .ix{font:11px Menlo,monospace;fill:var(--muted);text-anchor:middle}
+  .ptr{font:700 12px Menlo,monospace;text-anchor:middle}
+  .ptr.lr{fill:#57534e}.ptr.i{fill:#b45309}.ptr.p{fill:#1d4ed8}.ptr.k{fill:var(--green)}
+  .rowlab{font:600 10px sans-serif;fill:#c0b9ae}
+  .range{fill:none;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:5 4}
+  .arc{fill:none;stroke:var(--amber);stroke-width:2.5}
+  .arclab{font:700 11px sans-serif;fill:#b45309;text-anchor:middle}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-cur::before{background:#fff;border-color:var(--amber)!important}
+  .lg-le::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-gt::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-piv::before{background:var(--purple-soft);border-color:var(--purple)!important}
+  .lg-found::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-out::before{background:var(--gray-soft);border-color:var(--gray)!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.num{color:#c2410c}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
+  .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
+  .frame{font-family:Menlo,monospace;font-size:13px;padding:5px 10px;border-radius:6px;background:#f8fafc;border:1px solid var(--line);animation:pop .25s;display:flex;justify-content:space-between;gap:12px}
+  .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .frame .st{font-weight:500;color:#78716c}
+  .frame .st .ok{color:var(--green);font-weight:700}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font:14px Menlo,monospace;align-items:center}
+  .vars .k{color:var(--muted)}
+  .vars .val{font-weight:700}
+  .cmp{margin-top:12px;font-size:13.5px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4}
+  .cmp .yes{color:var(--blue);font-weight:700}
+  .cmp .no{color:var(--red);font-weight:700}
+  .cmp .hit{color:var(--green);font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>215. Kth Largest Element in an Array — Quickselect (Lomuto partition)</h1>
+  <p>The k-th largest sits at index <b>n − k</b> once sorted. Partition around a pivot to drop it into its <b>final sorted spot p</b>; if p is the target we're done, otherwise recurse into <b>only one side</b>.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>nums <span style="text-transform:none;letter-spacing:0">(dashed box = current range [l, r]; ★ = target index k)</span></h2>
+    <svg id="arrSvg"></svg>
+    <div class="legend">
+      <span class="lg-cur">i (being compared)</span>
+      <span class="lg-le">≤ pivot (left of p)</span>
+      <span class="lg-gt">&gt; pivot</span>
+      <span class="lg-piv">pivot</span>
+      <span class="lg-found">answer</span>
+      <span class="lg-out">outside the range (ruled out)</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Partition invariant:</b> during the loop, everything in <code>[l, p)</code> is ≤ pivot and everything in
+      <code>[p, i)</code> is &gt; pivot. When <code>nums[i] ≤ pivot</code>, swap it to slot <code>p</code> and grow the left zone.<br>
+      <b>After the loop</b>, swapping the pivot into <code>p</code> puts it exactly where it would be in sorted order.<br>
+      <b>Compare p with k:</b> the target is on one side only, so the other side is thrown away, unlike quicksort, which recurses into both.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n) avg</span>
+        <span class="cxw">Each partition scans its range once, and on average the range roughly halves: n + n/2 + n/4 + … ≈ 2n. Worst case <b>O(n²)</b>: the last-element pivot is the min or max every time (already sorted input, or many equal values), so the range shrinks by only 1 per call.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(log n)</span>
+        <span class="cxw">Partitioning is in place (O(1) extra). The only cost is the recursion stack: about log n calls deep on average, <b>O(n)</b> deep in the worst case.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2>Call stack</h2><div class="stack" id="stack"></div></div>
+    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div><div id="cmp"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">nums, k:</label>
+    <input type="text" id="input" value="[7,2,9,4,1,8,5,3], 3">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[3,2,1,5,6,4], 2">#1 (→ 5)</button>
+    <button class="preset" data-t="[3,2,3,1,2,4,5,5,6], 4">#2 (→ 4)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">findKthLargest</span>(self, nums: <span class="ty">List</span>[<span class="ty">int</span>], k: <span class="ty">int</span>) -> <span class="ty">int</span>:`,
+  `        k = len(nums) - k`,
+  ``,
+  `        <span class="kw">def</span> <span class="fn">quickSelect</span>(l, r):`,
+  `            pivot, p = nums[r], l`,
+  `            <span class="kw">for</span> i <span class="kw">in</span> range(l, r):`,
+  `                <span class="kw">if</span> nums[i] <= pivot:`,
+  `                    nums[p], nums[i] = nums[i], nums[p]`,
+  `                    p += <span class="num">1</span>`,
+  `            nums[p], nums[r] = nums[r], nums[p]`,
+  ``,
+  `            <span class="kw">if</span> p > k:   <span class="kw">return</span> <span class="fn">quickSelect</span>(l, p - <span class="num">1</span>)`,
+  `            <span class="kw">elif</span> p < k: <span class="kw">return</span> <span class="fn">quickSelect</span>(p + <span class="num">1</span>, r)`,
+  `            <span class="kw">else</span>:       <span class="kw">return</span> nums[p]`,
+  ``,
+  `        <span class="kw">return</span> <span class="fn">quickSelect</span>(<span class="num">0</span>, len(nums) - <span class="num">1</span>)`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let steps = [], idx = 0, timer = null, N = 0;
+
+function parse(str) {
+  const m = str.match(/^\s*\[([^\]]*)\]\s*,\s*(-?\d+)\s*$/);
+  if (!m) throw new Error('expected the form [3,2,1,5,6,4], 2');
+  const nums = m[1].trim() === '' ? [] : m[1].split(',').map(s => Number(s.trim()));
+  if (nums.some(v => !Number.isFinite(v))) throw new Error('nums must be numbers');
+  const k = +m[2];
+  if (!nums.length) throw new Error('nums must not be empty');
+  if (k < 1 || k > nums.length) throw new Error(`k must be between 1 and ${nums.length}`);
+  return {nums, k};
+}
+
+function simulate({nums: input, k: k0}) {
+  const nums = [...input], n = nums.length, out = [], stack = [];
+  let k = null, st = {l: null, r: null, i: null, p: null, pivot: null, placed: null}, found = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, arr: [...nums], k, k0, found, stack: stack.map(f => ({...f})), ...st, ...extra
+  });
+
+  snap(2, `nums = <b>${JSON.stringify(input)}</b>, k = <b>${k0}</b>. Find the ${k0}${['st','nd','rd'][k0 - 1] || 'th'} largest value.`);
+  k = n - k0;
+  snap(3, `In ascending sorted order, the ${k0}-th largest sits at index <b>n − k = ${n} − ${k0} = ${k}</b>. Reuse k as that target index ★.`);
+  snap(17, `Start: <b>quickSelect(0, ${n - 1})</b> over the whole array.`);
+
+  function qs(l, r) {
+    const f = {l, r, pivot: nums[r], p: null, dir: '', ret: null};
+    stack.push(f);
+    const pivot = nums[r]; let p = l;
+    st = {l, r, i: null, p, pivot, placed: null};
+    snap(6, `<b>quickSelect(${l}, ${r})</b>: pivot = nums[${r}] = <b>${pivot}</b> (last element). p = ${l} is the next slot for a value ≤ pivot.`);
+    for (let i = l; i < r; i++) {
+      st.i = i;
+      const yes = nums[i] <= pivot;
+      snap(8, yes
+        ? `i = ${i}: nums[${i}] = <b>${nums[i]} ≤ ${pivot}</b> → belongs on the left.`
+        : `i = ${i}: nums[${i}] = <b>${nums[i]} &gt; ${pivot}</b> → leave it, it stays in the &gt; zone.`,
+        {cmp: {type: 'le', a: nums[i], b: pivot, yes}});
+      if (yes) {
+        const a = nums[p], b = nums[i];
+        [nums[p], nums[i]] = [nums[i], nums[p]];
+        snap(9, p === i
+          ? `Swap nums[${p}] with nums[${i}]: same slot, nothing moves.`
+          : `Swap nums[${p}] (${a}) ↔ nums[${i}] (${b}): <b>${b}</b> moves into the ≤ zone.`,
+          {swap: [p, i]});
+        p++; st.p = p;
+        snap(10, `p += 1 → <b>p = ${p}</b>. Now [${l}, ${p}) is all ≤ ${pivot}.`);
+      }
+    }
+    st.i = null;
+    [nums[p], nums[r]] = [nums[r], nums[p]];
+    st.placed = p; f.p = p;
+    snap(11, `Loop done. Swap the pivot into slot p: nums[${p}] ↔ nums[${r}]. <b>${pivot}</b> is now at index <b>${p}</b>, its final sorted position.`,
+      {swap: [p, r]});
+    if (p > k) {
+      f.dir = `p=${p} > k → left`;
+      snap(13, `p = ${p} &gt; k = ${k} → the target is <b>left</b> of the pivot. Throw away [${p}, ${r}] and recurse on <b>(${l}, ${p - 1})</b>.`,
+        {cmp: {type: 'pk', p, k}});
+      const v = qs(l, p - 1); f.ret = v;
+      snap(13, `quickSelect(${l}, ${r}) returns <b>${v}</b> from its child.`, {unwind: true});
+      stack.pop(); return v;
+    }
+    if (p < k) {
+      f.dir = `p=${p} < k → right`;
+      snap(14, `p = ${p} &lt; k = ${k} → the target is <b>right</b> of the pivot. Throw away [${l}, ${p}] and recurse on <b>(${p + 1}, ${r})</b>.`,
+        {cmp: {type: 'pk', p, k}});
+      const v = qs(p + 1, r); f.ret = v;
+      snap(14, `quickSelect(${l}, ${r}) returns <b>${v}</b> from its child.`, {unwind: true});
+      stack.pop(); return v;
+    }
+    found = p; f.dir = `p == k`; f.ret = nums[p];
+    snap(15, `p = ${p} == k = ${k} → the pivot landed exactly on the target. <b>return nums[${p}] = ${nums[p]}</b>.`,
+      {cmp: {type: 'pk', p, k}});
+    stack.pop(); return nums[p];
+  }
+
+  const ans = qs(0, n - 1);
+  snap(17, `The ${k0}${['st','nd','rd'][k0 - 1] || 'th'} largest element is <b>${ans}</b>.`, {final: ans});
+  return out;
+}
+
+const W = 640, H = 260, Y0 = 80, CH = 52;
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const n = s.arr.length, gap = 8, cw = Math.min(56, (W - 60 - gap * (n - 1)) / n);
+  const total = n * cw + (n - 1) * gap, x0 = (W - total) / 2 + 20;
+  const X = j => x0 + j * (cw + gap), C = j => X(j) + cw / 2;
+  const svg = document.getElementById('arrSvg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let h = '';
+  const ROWS = {k: 172, lr: 194, i: 216, p: 238};
+  h += `<text class="rowlab" x="6" y="${ROWS.k + 4}">target</text><text class="rowlab" x="6" y="${ROWS.lr + 4}">l / r</text>` +
+       `<text class="rowlab" x="6" y="${ROWS.i + 4}">i</text><text class="rowlab" x="6" y="${ROWS.p + 4}">p</text>`;
+  if (s.l !== null && s.final === undefined)
+    h += `<rect class="range" x="${X(s.l) - 4}" y="${Y0 - 6}" width="${X(s.r) + cw - X(s.l) + 8}" height="${CH + 12}" rx="8"/>`;
+  for (let j = 0; j < n; j++) {
+    let cls = '';
+    const inRange = s.l === null || (j >= s.l && j <= s.r);
+    if (s.found === j) cls = 'found';
+    else if (!inRange || s.final !== undefined) cls = 'out';
+    else if (s.placed !== null) cls = j < s.placed ? 'le' : j === s.placed ? 'pivot' : 'gt';
+    else if (j === s.r) cls = 'pivot';
+    else if (s.p !== null && j < s.p) cls = 'le';
+    else if (s.i !== null && j < s.i) cls = 'gt';
+    if (s.i === j && s.final === undefined) cls += ' cur';
+    h += `<g class="cell ${cls}"><rect x="${X(j)}" y="${Y0}" width="${cw}" height="${CH}" rx="8"/><text x="${C(j)}" y="${Y0 + CH / 2}">${s.arr[j]}</text></g>`;
+    h += `<text class="ix" x="${C(j)}" y="${Y0 + CH + 16}">${j}</text>`;
+  }
+  // swap arc
+  if (s.swap) {
+    const [a, b] = s.swap;
+    if (a === b) {
+      h += `<text class="arclab" x="${C(a)}" y="${Y0 - 14}">↻ swap with itself</text>`;
+    } else {
+      const xa = C(Math.min(a, b)), xb = C(Math.max(a, b)), top = Y0 - 18 - Math.min(48, Math.abs(xb - xa) * 0.25);
+      h += `<path class="arc" d="M${xa},${Y0 - 4} Q${(xa + xb) / 2},${top - 12} ${xb},${Y0 - 4}"/>`;
+      h += `<path class="arc" d="M${xa - 5},${Y0 - 12} L${xa},${Y0 - 3} L${xa + 6},${Y0 - 10}"/><path class="arc" d="M${xb - 6},${Y0 - 10} L${xb},${Y0 - 3} L${xb + 5},${Y0 - 12}"/>`;
+      h += `<text class="arclab" x="${(xa + xb) / 2}" y="${top - 10}">swap</text>`;
+    }
+  }
+  // pointers
+  if (s.k !== null) h += `<text class="ptr k" x="${C(s.k)}" y="${ROWS.k + 4}">★ k=${s.k}</text>`;
+  if (s.l !== null && s.final === undefined) {
+    if (s.l === s.r) h += `<text class="ptr lr" x="${C(s.l)}" y="${ROWS.lr + 4}">▲ l,r</text>`;
+    else h += `<text class="ptr lr" x="${C(s.l)}" y="${ROWS.lr + 4}">▲ l</text><text class="ptr lr" x="${C(s.r)}" y="${ROWS.lr + 4}">▲ r</text>`;
+  }
+  if (s.i !== null && s.final === undefined) h += `<text class="ptr i" x="${C(s.i)}" y="${ROWS.i + 4}">▲ i</text>`;
+  if (s.p !== null && s.final === undefined) {
+    const px = s.p <= n - 1 ? C(s.p) : C(n - 1) + cw / 2 + 10;
+    h += `<text class="ptr p" x="${px}" y="${ROWS.p + 4}">▲ p</text>`;
+  }
+  svg.innerHTML = h;
+
+  // stack
+  const stEl = document.getElementById('stack');
+  stEl.innerHTML = s.stack.length
+    ? s.stack.map((f, j) => `<div class="frame ${j === s.stack.length - 1 ? 'top' : ''}"><span>quickSelect(${f.l}, ${f.r})</span>` +
+        `<span class="st">pivot ${f.pivot}${f.p !== null ? ` → p=${f.p}` : ''}${f.dir ? ` · ${f.dir}` : ''}${f.ret !== null ? ` · <span class="ok">returns ${f.ret}</span>` : ''}</span></div>`).join('')
+    : '<span class="empty">no active calls</span>';
+
+  // vars
+  const show = v => v === null || v === undefined ? '—' : v;
+  document.getElementById('vars').innerHTML =
+    `<span class="k">k (input)</span><span class="val">${s.k0}</span>` +
+    `<span class="k">k (target idx)</span><span class="val">${show(s.k)}</span>` +
+    `<span class="k">l, r</span><span class="val">${s.l === null ? '—' : s.l + ', ' + s.r}</span>` +
+    `<span class="k">pivot</span><span class="val">${show(s.pivot)}</span>` +
+    `<span class="k">i</span><span class="val">${show(s.i)}</span>` +
+    `<span class="k">p</span><span class="val">${show(s.p)}</span>`;
+  const c = s.cmp;
+  document.getElementById('cmp').innerHTML = !c ? '' : c.type === 'le'
+    ? `<div class="cmp">nums[i] (${c.a}) &lt;= pivot (${c.b}) ? ${c.yes ? '<span class="yes">True → swap into ≤ zone</span>' : '<span class="no">False → skip</span>'}</div>`
+    : `<div class="cmp">p (${c.p}) vs k (${c.k}) → ${c.p > c.k ? '<span class="no">p &gt; k → go left</span>' : c.p < c.k ? '<span class="no">p &lt; k → go right</span>' : '<span class="hit">p == k → found!</span>'}</div>`;
+  document.getElementById('answer').innerHTML = s.final !== undefined ? `<div class="answer">return ${s.final}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let input;
+  try { input = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}.`;
+    return;
+  }
+  steps = simulate(input);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
