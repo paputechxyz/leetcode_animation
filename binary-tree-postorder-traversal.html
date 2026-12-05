@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>145. Binary Tree Postorder Traversal — Iterative Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #treeSvg{width:100%;height:380px;display:block}
+  .edge{stroke:var(--gray);stroke-width:3}
+  .edge.on{stroke:var(--blue);stroke-width:5}
+  .edge.nulledge{stroke-dasharray:5 5;stroke-width:2;stroke:var(--amber)}
+  .node circle{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
+  .node text{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+  .node.onstack circle{fill:var(--blue-soft);stroke:var(--blue)}
+  .node.done circle{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .node.done text{fill:#166534}
+  .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .ord{font:700 11px Menlo,monospace;fill:#166534;text-anchor:middle;dominant-baseline:central}
+  .ordbg{fill:#fff;stroke:var(--green);stroke-width:2}
+  .nullnode circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:3;stroke-dasharray:4 3}
+  .nullnode text{font-size:12px;fill:#b45309;text-anchor:middle;dominant-baseline:central}
+  .tag rect{stroke-width:1.5}
+  .tag text{font:700 11px Menlo,monospace;text-anchor:middle;dominant-baseline:central}
+  .tag.node rect{fill:var(--amber);stroke:#b45309} .tag.node text{fill:#fff}
+  .tag.top rect{fill:var(--blue);stroke:#1d4ed8} .tag.top text{fill:#fff}
+  .tag.prev rect{fill:#78716c;stroke:#57534e} .tag.prev text{fill:#fff}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-done::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:.8fr 1fr 1.2fr;gap:18px}
+  .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
+  .frame{font-family:Menlo,monospace;font-size:14px;padding:6px 10px;border-radius:6px;background:var(--blue-soft);border:1px solid #93c5fd;animation:pop .25s;display:flex;justify-content:space-between;gap:12px}
+  .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .frame .st{font-weight:500;color:#a8a29e;font-size:12px}
+  .popped{font:13px Menlo,monospace;color:var(--muted);margin-top:8px}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font:14px Menlo,monospace;align-items:center}
+  .vars .k{color:var(--muted)}
+  .vars .val{font-weight:700}
+  .vars .chg{animation:pop .35s;color:#b45309}
+  .rarr{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:56px}
+  .rc{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .rc .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .rc .v{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green)}
+  .rc.new .v{animation:pop .35s;box-shadow:0 0 0 4px #bbf7d0}
+  .cmp{margin-top:12px;font-size:13px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;line-height:1.5}
+  .cmp .yes{color:var(--blue);font-weight:700}
+  .cmp .no{color:var(--green);font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>145. Binary Tree Postorder Traversal — Iterative, one stack + prev pointer</h1>
+  <p>Dive left pushing every node. Peek at the top: if it has a right subtree we <b>haven't finished</b>, go there; otherwise both children are done, so <b>emit and pop</b> it. <code>prev</code> remembers the last node popped, which tells us when we're coming <i>back up</i> from the right.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Tree <span style="text-transform:none;letter-spacing:0">(small green badge = position in the output)</span></h2>
+    <svg id="treeSvg"></svg>
+    <div class="legend">
+      <span class="lg-new">not visited yet</span>
+      <span class="lg-active">current focus</span>
+      <span class="lg-stack">on the stack (waiting for its children)</span>
+      <span class="lg-done">emitted to result</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Postorder = left, right, root.</b> A node can only be emitted after <b>both</b> its subtrees are finished, so it has to
+      sit on the stack while we work below it.<br>
+      <b>The problem:</b> the top of the stack is seen twice when it has a right child: once coming up from the left, once coming
+      up from the right. We need to tell those apart.<br>
+      <b>The fix is <code>prev</code>.</b> In postorder, a node's right child is emitted right before the node itself. So if
+      <code>top.right is prev</code>, the right subtree was just finished → emit <code>top</code>. Otherwise, go explore the right.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">Every node is pushed once and popped once. It's peeked at most twice (once before its right subtree, once after), so the total work is linear in the number of nodes n.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(h)</span>
+        <span class="cxw">The stack only ever holds one root-to-node path, so it's as deep as the tree's height h: O(log n) when balanced, O(n) for a skewed chain. The <code>result</code> list (O(n)) is the required output and not counted.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2><code>stack</code> (top at the top)</h2><div class="stack" id="stack"></div><div id="popped"></div></div>
+    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div><div id="cmp"></div></div>
+    <div class="panel"><h2><code>result</code></h2><div class="rarr" id="result"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">root (level order):</label>
+    <input type="text" id="input" value="[1,2,3,4,5,null,6,null,null,7]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[1,null,2,3]">#1 (→ [3,2,1])</button>
+    <button class="preset" data-t="[1,2,3,4,5,null,8,null,null,6,7,9]">#2 (→ [4,6,7,5,2,9,8,3,1])</button>
+    <button class="preset" data-t="[]">#3 (→ [])</button>
+    <button class="preset" data-t="[1]">#4 (→ [1])</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">postorderTraversal</span>(self, root: <span class="ty">Optional</span>[<span class="ty">TreeNode</span>]) -> <span class="ty">list</span>[<span class="ty">int</span>]:`,
+  `        result = []`,
+  `        stack = []`,
+  `        node, prev = root, <span class="bool">None</span>`,
+  `        <span class="kw">while</span> node <span class="kw">or</span> stack:`,
+  `            <span class="kw">while</span> node:                 <span style="color:#a8a29e"># dive left, pushing</span>`,
+  `                stack.append(node)`,
+  `                node = node.left`,
+  `            top = stack[-1]`,
+  `            <span class="kw">if</span> top.right <span class="kw">and</span> top.right <span class="kw">is not</span> prev:`,
+  `                node = top.right          <span style="color:#a8a29e"># right not done yet</span>`,
+  `            <span class="kw">else</span>:`,
+  `                result.append(top.val)    <span style="color:#a8a29e"># both sides done</span>`,
+  `                prev = stack.pop()`,
+  `        <span class="kw">return</span> result`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let nodes = [], steps = [], idx = 0, timer = null, maxDepth = 0, rowH = 0;
+
+function parse(str) {
+  const arr = JSON.parse(str.trim().startsWith('[') ? str : '[' + str + ']');
+  if (!Array.isArray(arr) || arr.some(v => v !== null && !Number.isFinite(v))) throw new Error('expected a list of numbers / null');
+  return arr;
+}
+
+function buildTree(list) {
+  nodes = [];
+  if (!list.length || list[0] === null) return null;
+  const mk = v => { const n = {id: nodes.length, val: v, left: null, right: null}; nodes.push(n); return n; };
+  const r = mk(list[0]);
+  const q = [r]; let i = 1;
+  while (q.length && i < list.length) {
+    const n = q.shift();
+    if (i < list.length && list[i] !== null) { n.left = mk(list[i]); q.push(n.left); } i++;
+    if (i < list.length && list[i] !== null) { n.right = mk(list[i]); q.push(n.right); } i++;
+  }
+  return r;
+}
+
+const W = 640, H = 380, PADY = 50;
+function layout(r) {
+  let x = 0; maxDepth = 0;
+  (function walk(n, d) {
+    if (!n) return;
+    walk(n.left, d + 1);
+    n.x = x++; n.d = d; maxDepth = Math.max(maxDepth, d);
+    walk(n.right, d + 1);
+  })(r, 0);
+  const left = 50, right = W - 50;
+  const colW = x <= 1 ? 0 : (right - left) / (x - 1);
+  rowH = maxDepth === 0 ? 0 : (H - PADY - 40) / maxDepth;
+  nodes.forEach(n => {
+    n.px = x <= 1 ? (left + right) / 2 : left + n.x * colW;
+    n.py = maxDepth === 0 ? H / 2 : PADY + n.d * rowH;
+  });
+  document.getElementById('treeSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+const v = n => n ? n.val : 'None';
+
+function simulate(root) {
+  const out = [], stack = [], result = [], order = {};
+  let node = null, prev = null, top = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, stack: stack.map(n => n.id), result: [...result], order: {...order},
+    node: node ? node.id : null, prev: prev ? prev.id : null, top: top ? top.id : null,
+    nodeV: v(node), prevV: v(prev), topV: v(top), ...extra
+  });
+
+  snap(3, `<b>result = []</b> — values get appended in postorder: left, right, root.`);
+  snap(4, `<b>stack = []</b> — holds the nodes whose subtrees aren't finished yet.`);
+  node = root; prev = null;
+  snap(5, `Start with <b>node = ${v(root)}</b> (the root) and <b>prev = None</b> (nothing emitted yet).`, {chg: ['node', 'prev']});
+
+  while (node || stack.length) {
+    snap(6, node
+      ? `<b>node = ${node.val}</b> is not None → keep looping.`
+      : `node is None but the stack has <b>${stack.length}</b> node${stack.length > 1 ? 's' : ''} → keep looping.`,
+      {focus: node ? node.id : null});
+    while (node) {
+      stack.push(node);
+      snap(8, `Push <b>${node.val}</b>. We can't emit it yet — its left and right subtrees come first.`, {focus: node.id, pushed: node.id});
+      const from = node;
+      node = node.left;
+      snap(9, node
+        ? `Dive left: <b>node = ${from.val}.left = ${node.val}</b>.`
+        : `<b>${from.val}.left is None</b> → node = None, the dive stops here.`,
+        {focus: node ? node.id : null, chg: ['node'], nullCall: node ? null : {parent: from.id, side: 'left'}});
+    }
+    top = stack[stack.length - 1];
+    snap(10, `Peek at the top of the stack: <b>top = ${top.val}</b>. Its left subtree is finished.`, {focus: top.id, chg: ['top']});
+    const hasR = !!top.right, notPrev = hasR && top.right !== prev;
+    const cmp = {r: v(top.right), p: v(prev), hasR, notPrev};
+    if (hasR && notPrev) {
+      snap(11, `<b>${top.val}</b> has a right child <b>${top.right.val}</b> and it's <b>not</b> prev (${v(prev)}) → its right subtree hasn't been done yet.`, {focus: top.id, cmp});
+      node = top.right;
+      snap(12, `Go right: <b>node = ${node.val}</b>. Leave ${top.val} on the stack; we'll come back to it.`, {focus: node.id, chg: ['node']});
+    } else {
+      snap(11, hasR
+        ? `<b>${top.val}.right is prev (${prev.val})</b> → we just came back up from the right subtree. Both sides are done.`
+        : `<b>${top.val}</b> has no right child → nothing left below it. Both sides are done.`,
+        {focus: top.id, cmp});
+      result.push(top.val); order[top.id] = result.length;
+      snap(14, `<b>Append ${top.val}</b> → result = ${JSON.stringify(result)}.`, {focus: top.id, appended: result.length - 1});
+      prev = stack.pop();
+      snap(15, `Pop <b>${prev.val}</b> and set <b>prev = ${prev.val}</b>, so its parent will know this subtree is finished.`, {focus: prev.id, chg: ['prev'], poppedV: prev.val});
+    }
+  }
+  top = null;
+  snap(6, root ? `node is None and the stack is empty → the loop ends.` : `root is None and the stack is empty → the loop never runs.`);
+  snap(16, `Return <b>${JSON.stringify(result)}</b>.`, {final: true});
+  return out;
+}
+
+function tagSvg(x, y, labels) {
+  let h = '';
+  const w = 40, gap = 4, total = labels.length * w + (labels.length - 1) * gap;
+  labels.forEach((l, k) => {
+    const cx = x - total / 2 + k * (w + gap) + w / 2;
+    h += `<g class="tag ${l}"><rect x="${cx - w / 2}" y="${y - 9}" width="${w}" height="18" rx="6"/><text x="${cx}" y="${y}">${l}</text></g>`;
+  });
+  return h;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const svg = document.getElementById('treeSvg');
+  let html = '';
+  if (!nodes.length) {
+    html = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8a29e" font-size="18">empty tree (root = None)</text>`;
+  } else {
+    const onStack = new Set(s.stack);
+    nodes.forEach(n => [n.left, n.right].forEach(c => {
+      if (!c) return;
+      const on = onStack.has(n.id) && onStack.has(c.id);
+      html += `<line class="edge ${on ? 'on' : ''}" x1="${n.px}" y1="${n.py}" x2="${c.px}" y2="${c.py}"/>`;
+    }));
+    let ghost = null;
+    if (s.nullCall && !s.final) {
+      const p = nodes[s.nullCall.parent];
+      ghost = {x: p.px - 30, y: p.py + Math.max(rowH, 60) * 0.55};
+      html += `<line class="edge nulledge" x1="${p.px}" y1="${p.py}" x2="${ghost.x}" y2="${ghost.y}"/>`;
+      html += `<g class="nullnode"><circle cx="${ghost.x}" cy="${ghost.y}" r="13"/><text x="${ghost.x}" y="${ghost.y}">∅</text></g>`;
+    }
+    nodes.forEach(n => {
+      let cls = '';
+      if (n.id === s.focus && !s.final) cls = 'active';
+      else if (s.order[n.id]) cls = 'done';
+      else if (onStack.has(n.id)) cls = 'onstack';
+      html += `<g class="node ${cls}"><circle cx="${n.px}" cy="${n.py}" r="22"/><text x="${n.px}" y="${n.py}">${n.val}</text></g>`;
+      if (s.order[n.id]) {
+        html += `<circle class="ordbg" cx="${n.px + 20}" cy="${n.py + 18}" r="9"/><text class="ord" x="${n.px + 20}" y="${n.py + 18}">${s.order[n.id]}</text>`;
+      }
+    });
+    if (!s.final) {
+      const tags = {};
+      const add = (id, l) => { if (id !== null) (tags[id] = tags[id] || []).push(l); };
+      add(s.node, 'node'); add(s.top, 'top'); add(s.prev, 'prev');
+      Object.entries(tags).forEach(([id, ls]) => { const n = nodes[id]; html += tagSvg(n.px, n.py - 34, ls); });
+      if (ghost && s.node === null) html += tagSvg(ghost.x, ghost.y + 26, ['node']);
+    }
+  }
+  svg.innerHTML = html;
+
+  // stack
+  const stEl = document.getElementById('stack');
+  stEl.innerHTML = s.stack.length
+    ? s.stack.map((id, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>${nodes[id].val}</span>` +
+        `<span class="st">${k === s.stack.length - 1 ? '← stack[-1]' : ''}${s.pushed === id ? ' pushed' : ''}</span></div>`).join('')
+    : '<span class="empty">empty</span>';
+  document.getElementById('popped').innerHTML = s.poppedV !== undefined ? `<div class="popped">popped → <b>${s.poppedV}</b></div>` : '';
+
+  // vars
+  const chg = new Set(s.chg || []);
+  const row = (k, val) => `<span class="k">${k}</span><span class="val ${chg.has(k) ? 'chg' : ''}">${val}</span>`;
+  document.getElementById('vars').innerHTML = row('node', s.nodeV) + row('top', s.topV) + row('prev', s.prevV);
+  document.getElementById('cmp').innerHTML = s.cmp
+    ? `<div class="cmp">top.right = ${s.cmp.r}<br>` +
+      (s.cmp.hasR ? `top.right is not prev (${s.cmp.p}) → ${s.cmp.notPrev ? 'True' : 'False'}<br>` : `→ falsy, short-circuit<br>`) +
+      (s.cmp.hasR && s.cmp.notPrev ? '<span class="yes">True → go right</span>' : '<span class="no">False → emit &amp; pop</span>') + '</div>'
+    : '';
+
+  // result
+  const rEl = document.getElementById('result');
+  rEl.innerHTML = s.result.map((x, i) => `<div class="rc ${s.appended === i ? 'new' : ''}"><span class="v">${x}</span><span class="ix">[${i}]</span></div>`).join('')
+    || '<span class="empty">[]</span>';
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return ${JSON.stringify(s.result)}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let list;
+  try { list = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>[1,null,2,3]</code>.`;
+    return;
+  }
+  const root = buildTree(list);
+  layout(root);
+  steps = simulate(root);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
