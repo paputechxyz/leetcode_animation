@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3840. House Robber V — Rolling DP Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #svg{width:100%;height:360px;display:block}
+  .house .body{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .3s}
+  .house .roof{stroke:#57534e;stroke-width:2}
+  .house text{font:700 17px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .house.cur .body{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .house.done .body{fill:var(--gray-soft);stroke:#b6b0a6}
+  .house.robbed .body{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .house.robbed text{fill:#166534}
+  .house.skipped .body{fill:var(--gray-soft);stroke:var(--gray)}
+  .house.skipped text{fill:#a8a29e}
+  .badge circle{stroke:#57534e;stroke-width:1.5}
+  .badge text{font:700 12px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#2d2a26}
+  .eq{font:700 14px Menlo,monospace;text-anchor:middle;dominant-baseline:central}
+  .eq.same{fill:var(--red);opacity:.45}
+  .eq.diff{fill:#a8a29e;opacity:.6}
+  .eq.hot{opacity:1;font-size:18px}
+  .eq.hot.diff{fill:var(--blue)}
+  .mc rect{fill:#fff;stroke:#d6d3d1;stroke-width:2;stroke-dasharray:4 3;transition:all .3s}
+  .mc text{font:700 17px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#c0b9ae}
+  .mc.filled rect{fill:var(--gray-soft);stroke:#b6b0a6;stroke-dasharray:none}
+  .mc.filled text{fill:#78716c}
+  .mc.live rect{fill:var(--blue-soft);stroke:var(--blue);stroke-dasharray:none}
+  .mc.live text{fill:#1e3a8a}
+  .mc.new rect{fill:var(--green-soft);stroke:var(--green);stroke-width:4;stroke-dasharray:none}
+  .mc.new text{fill:#166534}
+  .mc.target rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:3;stroke-dasharray:5 3}
+  .mc.target text{fill:#92400e}
+  .mc.ans rect{fill:var(--green-soft);stroke:var(--green);stroke-width:5;stroke-dasharray:none}
+  .mc.ans text{fill:#166534}
+  .ix{font:11px Menlo,monospace;fill:var(--muted);text-anchor:middle}
+  .rowlab{font:600 11px sans-serif;fill:var(--muted)}
+  .ptr rect{rx:9}
+  .ptr text{font:700 11px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#fff}
+  .ptr.two rect{fill:#7c3aed}
+  .ptr.one rect{fill:var(--blue)}
+  .arr{fill:none;stroke-width:2.5}
+  .arr.win{stroke:var(--green)}
+  .arr.lose{stroke:var(--red);stroke-dasharray:6 4;opacity:.75}
+  .arr.tie{stroke:var(--blue)}
+  .arr.pend{stroke:var(--amber)}
+  .alab{font:700 11px sans-serif;text-anchor:middle}
+  .alab.win{fill:var(--green)}.alab.lose{fill:var(--red)}.alab.tie{fill:var(--blue)}.alab.pend{fill:#b45309}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-cur::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-fill::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-win::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-lose::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-done::before{background:var(--gray-soft);border-color:var(--gray)!important}
+
+  pre.code{margin:0;font:12.5px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.num{color:#c2410c}.cm{color:#a8a29e}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+  .check{font:14px Menlo,monospace;padding:8px 10px;border-radius:8px;margin-bottom:10px;border:2px solid var(--line);background:#faf8f4}
+  .check.same{border-color:#fda4af;background:var(--red-soft)}
+  .check.diff{border-color:#93c5fd;background:var(--blue-soft)}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{border:2px solid var(--line);border-radius:10px;padding:10px 12px;font:14px Menlo,monospace;background:#faf8f4}
+  .opt .t{font:700 11px sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+  .opt .v{font-size:20px;font-weight:700;margin-top:4px}
+  .opt.win{border-color:var(--green);background:var(--green-soft)}
+  .opt.win .v{color:#166534}
+  .opt.lose{border-color:#fda4af;background:var(--red-soft);opacity:.8}
+  .opt.lose .v{color:var(--red)}
+  .opt.tie{border-color:var(--blue);background:var(--blue-soft)}
+  .verdict{margin-top:10px;font:14px Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font:14px Menlo,monospace;align-items:center}
+  .vars .k{color:var(--muted)}
+  .vars .val{font-weight:700}
+  .vars .chg{color:var(--green)}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  .robbed{margin-top:8px;font-size:13.5px;color:#57534e}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:320px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>3840. House Robber V — Rolling DP (same color ⇒ skip a neighbor)</h1>
+  <p>Only <b>same-colored</b> neighbors can't both be robbed. So robbing house i builds on <code>prevTwo</code> when its color matches house i−1, and on <code>prevOne</code> when it doesn't. Then take <code>max(skip, rob)</code> and roll the two states forward.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Houses, colors &amp; best-so-far <span style="text-transform:none;letter-spacing:0">(roof color = color code; the bottom row is every value prevOne has held)</span></h2>
+    <svg id="svg"></svg>
+    <div class="legend">
+      <span class="lg-cur">current house / value being computed</span>
+      <span class="lg-fill">value held by prevTwo / prevOne</span>
+      <span class="lg-win">winning option / house robbed</span>
+      <span class="lg-lose">losing option · red “=” = same-color neighbors</span>
+      <span class="lg-done">old value / house skipped</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>The twist vs. classic House Robber:</b> the "no two adjacent" rule only applies when the two houses share a color.<br>
+      <b>Same color:</b> robbing house i forbids house i−1, so add nums[i] to the best through house i−2 → <code>prevTwo + nums[i]</code>.<br>
+      <b>Different color:</b> house i−1 may also be robbed, so add nums[i] to the best through house i−1 → <code>prevOne + nums[i]</code> (with non-negative amounts this always wins).<br>
+      <b>Skip:</b> keep <code>prevOne</code>. Two rolling variables are all the history the recurrence needs.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">One pass over the n houses; each does one color comparison, one addition and one max(), so O(1) per house.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(1)</span>
+        <span class="cxw">Only prevTwo, prevOne, takeCurrent and currentBest are stored, no matter how many houses there are (the bottom row here is just for display).</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2>Rob or skip?</h2><div id="choice"></div></div>
+    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">nums, colors:</label>
+    <input type="text" id="input" value="[2,6,4,1,3,8], [1,1,2,2,3,3]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[1,4,3,5], [1,1,2,2]">#1 (→ 9)</button>
+    <button class="preset" data-t="[3,1,2,4], [2,3,2,2]">#2 (→ 8)</button>
+    <button class="preset" data-t="[10,1,3,9], [1,1,1,2]">#3 (→ 22)</button>
+    <button class="preset" data-t="[5,1,1,5], [7,7,7,7]">all same (→ 10)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">def</span> <span class="fn">rob</span>(nums, colors):`,
+  `    <span class="cm"># Store the best result through the house two positions back.</span>`,
+  `    prevTwo = <span class="num">0</span>`,
+  ``,
+  `    <span class="cm"># Store the best result through the previous house.</span>`,
+  `    prevOne = nums[<span class="num">0</span>]`,
+  ``,
+  `    <span class="cm"># Process each remaining house.</span>`,
+  `    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="num">1</span>, len(nums)):`,
+  `        <span class="cm"># Calculate the result if the current house is robbed.</span>`,
+  `        <span class="kw">if</span> colors[i] == colors[i - <span class="num">1</span>]:`,
+  `            takeCurrent = prevTwo + nums[i]`,
+  `        <span class="kw">else</span>:`,
+  `            takeCurrent = prevOne + nums[i]`,
+  ``,
+  `        <span class="cm"># Choose between robbing and skipping the current house.</span>`,
+  `        currentBest = max(prevOne, takeCurrent)`,
+  ``,
+  `        <span class="cm"># Move the rolling states forward.</span>`,
+  `        prevTwo = prevOne`,
+  `        prevOne = currentBest`,
+  ``,
+  `    <span class="cm"># Return the best result for all houses.</span>`,
+  `    <span class="kw">return</span> prevOne`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+const PALETTE = ['#c4b5fd', '#f9a8d4', '#5eead4', '#fdba74', '#a5b4fc', '#fde047', '#d6d3d1', '#86efac'];
+let steps = [], idx = 0, timer = null;
+
+function parse(str) {
+  const s = str.trim();
+  let v;
+  try { v = JSON.parse('[' + s + ']'); } catch (e) { throw new Error('expected two arrays like [1,4,3,5], [1,1,2,2]'); }
+  if (v.length !== 2 || !Array.isArray(v[0]) || !Array.isArray(v[1])) throw new Error('expected two arrays like [1,4,3,5], [1,1,2,2]');
+  const [nums, colors] = v;
+  if (!nums.length) throw new Error('need at least one house');
+  if (nums.length !== colors.length) throw new Error('nums and colors must have the same length');
+  if (nums.some(x => !Number.isInteger(x) || x < 0)) throw new Error('nums must be non-negative integers');
+  if (colors.some(x => !Number.isInteger(x))) throw new Error('colors must be integers');
+  if (nums.length > 12) throw new Error('keep it to 12 houses or fewer so it fits');
+  return {nums, colors};
+}
+
+// which houses one optimal plan robs (walk the best-so-far values backwards; display only, not part of the solution)
+function plan(nums, colors, B) {   // B[k + 1] = best through house k, B[0] = 0
+  const robbed = new Set();
+  let k = nums.length - 1;
+  while (k >= 0) {
+    if (k >= 1 && B[k + 1] === B[k]) { k -= 1; continue; }
+    if (k === 0) { if (nums[0] > 0) robbed.add(0); break; }
+    robbed.add(k);
+    k = colors[k] === colors[k - 1] ? k - 2 : k - 1;
+  }
+  return robbed;
+}
+
+function simulate({nums, colors}) {
+  const out = [], n = nums.length;
+  let prevTwo = null, prevOne = null, i = null, take = null, best = null;
+  const B = [];                       // history of values for display: B[c] = best through house c-1
+  let twoCol = null, oneCol = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, nums, colors, i, prevTwo, prevOne, take, best, B: [...B], twoCol, oneCol, ...extra
+  });
+
+  prevTwo = 0; B.push(0); twoCol = 0;
+  snap(3, `<b>prevTwo = 0</b> — before any house, the best total is 0.`, {fresh: 0, chg: 'prevTwo'});
+  prevOne = nums[0]; B.push(nums[0]); oneCol = 1;
+  snap(6, `<b>prevOne = nums[0] = ${nums[0]}</b> — with only house 0, rob it.`, {fresh: 1, cur: 0, chg: 'prevOne'});
+  if (n === 1) snap(9, `range(1, 1) is empty — only one house, so the loop never runs.`);
+  for (i = 1; i < n; i++) {
+    take = null; best = null;
+    const same = colors[i] === colors[i - 1];
+    snap(11, `House <b>i = ${i}</b> (${nums[i]}). colors[${i}] = ${colors[i]}, colors[${i - 1}] = ${colors[i - 1]} → ` +
+      (same ? `<b style="color:var(--red)">same color</b>: houses ${i - 1} and ${i} can't both be robbed.`
+            : `<b style="color:var(--blue)">different colors</b>: robbing both ${i - 1} and ${i} is allowed.`),
+      {cur: i, target: i + 1, cmp: same ? 'same' : 'diff'});
+    const src = same ? prevTwo : prevOne;
+    take = src + nums[i];
+    const opt = {same, src, a: nums[i], take, skip: prevOne, srcCol: same ? i - 1 : i};
+    snap(same ? 12 : 14, same
+      ? `Rob house ${i} → must skip house ${i - 1}, so build on <b>prevTwo</b>: takeCurrent = ${prevTwo} + ${nums[i]} = <b>${take}</b>.`
+      : `Rob house ${i} → house ${i - 1}'s best still counts, so build on <b>prevOne</b>: takeCurrent = ${prevOne} + ${nums[i]} = <b>${take}</b>.`,
+      {cur: i, target: i + 1, cmp: same ? 'same' : 'diff', opt, chg: 'take'});
+    best = Math.max(prevOne, take);
+    B.push(best);
+    const winner = take > prevOne ? 'rob' : take < prevOne ? 'skip' : 'tie';
+    opt.winner = winner;
+    snap(17, winner === 'rob'
+      ? `currentBest = max(${prevOne}, ${take}) = <b>${best}</b> — <b>robbing</b> house ${i} wins.`
+      : winner === 'skip'
+        ? `currentBest = max(${prevOne}, ${take}) = <b>${best}</b> — <b>skipping</b> house ${i} wins; keeping house ${i - 1}'s total is better.`
+        : `currentBest = max(${prevOne}, ${take}) = <b>${best}</b> — a tie, either choice works.`,
+      {cur: i, fresh: i + 1, cmp: same ? 'same' : 'diff', opt, decided: true, chg: 'best'});
+    prevTwo = prevOne; twoCol = i;
+    snap(20, `<b>prevTwo = prevOne = ${prevTwo}</b> — the best through house ${i - 1} becomes "two back".`, {cur: i, chg: 'prevTwo'});
+    prevOne = best; oneCol = i + 1;
+    snap(21, `<b>prevOne = currentBest = ${prevOne}</b> — the best through house ${i} becomes "one back".`, {cur: i, chg: 'prevOne'});
+  }
+  i = null; take = null; best = null;
+  const robbed = plan(nums, colors, B);
+  snap(24, `All houses processed. <b>return prevOne = ${prevOne}</b>.`, {final: prevOne, robbed});
+  return out;
+}
+
+const W = 660, H = 360, HY = 70, BY = 140, MY = 250;
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const n = s.nums.length, cols = n + 1;
+  const svg = document.getElementById('svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const colorOf = c => {
+    const uniq = [...new Set(s.colors)];
+    return PALETTE[uniq.indexOf(c) % PALETTE.length];
+  };
+  let h = `<defs>` + ['win', 'lose', 'tie', 'pend'].map(k =>
+    `<marker id="m-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">` +
+    `<path d="M0,0 L10,5 L0,10 z" fill="${{win: '#16a34a', lose: '#e11d48', tie: '#3b82f6', pend: '#f59e0b'}[k]}"/></marker>`).join('') + `</defs>`;
+  const gap = 16, cw = Math.min(50, (W - 80 - gap * (cols - 1)) / cols);
+  const x0 = 64 + ((W - 72) - (cols * cw + (cols - 1) * gap)) / 2;
+  const C = c => x0 + c * (cw + gap) + cw / 2;   // column c: house c-1 above, best through house c-1 below
+  h += `<text class="rowlab" x="6" y="${HY + 4}">nums</text><text class="rowlab" x="6" y="${BY + 4}">colors</text>` +
+       `<text class="rowlab" x="6" y="${MY - 4}">best</text><text class="rowlab" x="6" y="${MY + 10}">so far</text>`;
+
+  // houses + color badges
+  for (let k = 0; k < n; k++) {
+    const cx = C(k + 1), w = cw, top = HY - 34, eave = HY - 10, base = HY + 26;
+    let cls = '';
+    if (s.robbed) cls = s.robbed.has(k) ? 'robbed' : 'skipped';
+    else if (s.cur === k) cls = 'cur';
+    else if (s.cur !== undefined && k < s.cur) cls = 'done';
+    h += `<g class="house ${cls}"><path class="body" d="M${cx - w / 2 + 3},${base} L${cx - w / 2 + 3},${eave} L${cx + w / 2 - 3},${eave} L${cx + w / 2 - 3},${base} Z"/>` +
+         `<path class="roof" fill="${colorOf(s.colors[k])}" d="M${cx - w / 2},${eave} L${cx},${top} L${cx + w / 2},${eave} Z"/>` +
+         `<text x="${cx}" y="${HY + 9}">${s.nums[k]}</text></g>`;
+    h += `<text class="ix" x="${cx}" y="${base + 14}">house ${k}</text>`;
+    h += `<g class="badge"><circle cx="${cx}" cy="${BY}" r="13" fill="${colorOf(s.colors[k])}"/><text x="${cx}" y="${BY}">${s.colors[k]}</text></g>`;
+    if (k > 0) {
+      const same = s.colors[k] === s.colors[k - 1];
+      const hot = s.cmp && s.cur === k;
+      h += `<text class="eq ${same ? 'same' : 'diff'} ${hot ? 'hot' : ''}" x="${(C(k) + C(k + 1)) / 2}" y="${BY}">${same ? '=' : '≠'}</text>`;
+    }
+  }
+
+  // arrows (rob path + skip path into the target cell)
+  if (s.opt) {
+    const t = (s.target !== undefined ? s.target : s.fresh), o = s.opt;
+    const cls = w => !s.decided ? 'pend' : o.winner === 'tie' ? 'tie' : (o.winner === w ? 'win' : 'lose');
+    const tx = C(t), ty = MY - 22;
+    h += `<path class="arr ${cls('rob')}" marker-end="url(#m-${cls('rob')})" d="M${tx},${BY + 16} L${tx},${ty - 2}"/>`;
+    const sx = C(o.srcCol);
+    h += `<path class="arr ${cls('rob')}" marker-end="url(#m-${cls('rob')})" d="M${sx},${MY - 22} Q${(sx + tx) / 2 - 6},${MY - 78} ${tx - 8},${ty - 2}"/>`;
+    h += `<text class="alab ${cls('rob')}" x="${(sx + tx) / 2 - 16}" y="${MY - 62}">rob: ${o.src} + ${o.a}</text>`;
+    if (s.decided) {
+      h += `<path class="arr ${cls('skip')}" marker-end="url(#m-${cls('skip')})" d="M${C(t - 1) + cw / 2},${MY + 8} L${tx - cw / 2 - 1},${MY + 8}"/>`;
+      h += `<text class="alab ${cls('skip')}" x="${(C(t - 1) + tx) / 2}" y="${MY + 78}">skip: ${o.skip}</text>`;
+    }
+  }
+
+  // best-so-far cells
+  for (let c = 0; c < cols; c++) {
+    let cls = '';
+    const known = c < s.B.length;
+    if (s.final !== undefined && c === n) cls = 'ans';
+    else if (s.fresh === c) cls = 'new';
+    else if (s.target === c) cls = 'target';
+    else if (known && (c === s.twoCol || c === s.oneCol)) cls = 'live';
+    else if (known) cls = 'filled';
+    const txt = known ? s.B[c] : (s.target === c ? '?' : '·');
+    h += `<g class="mc ${cls}"><rect x="${C(c) - cw / 2}" y="${MY - 22}" width="${cw}" height="44" rx="8"/><text x="${C(c)}" y="${MY}">${txt}</text></g>`;
+    h += `<text class="ix" x="${C(c)}" y="${MY + 36}">${c === 0 ? 'start' : '≤h' + (c - 1)}</text>`;
+  }
+  // pointer pills
+  const pill = (col, name, k, dy) => col === null ? '' :
+    `<g class="ptr ${k}"><rect x="${C(col) - 30}" y="${MY + 44 + dy}" width="60" height="18"/><text x="${C(col)}" y="${MY + 53 + dy}">${name}</text></g>`;
+  if (s.final === undefined) {
+    h += pill(s.twoCol, 'prevTwo', 'two', 0);
+    h += pill(s.oneCol, 'prevOne', 'one', s.twoCol === s.oneCol ? 20 : 0);
+  } else {
+    h += pill(s.oneCol, 'return', 'one', 0);
+  }
+  svg.innerHTML = h;
+
+  // choice panel
+  const o = s.opt;
+  let ch = '';
+  if (s.cmp) {
+    ch += `<div class="check ${s.cmp}">colors[${s.cur}] ${s.cmp === 'same' ? '==' : '!='} colors[${s.cur - 1}] &nbsp;(${s.colors[s.cur]} vs ${s.colors[s.cur - 1]}) → ` +
+          (s.cmp === 'same' ? '<b>same color</b>: rob builds on prevTwo' : '<b>different</b>: rob builds on prevOne') + `</div>`;
+  }
+  if (o) {
+    const box = (title, formula, v, k) => {
+      const c = !s.decided ? '' : o.winner === 'tie' ? 'tie' : o.winner === k ? 'win' : 'lose';
+      return `<div class="opt ${c}"><div class="t">${title}</div>${formula}<div class="v">${v}</div></div>`;
+    };
+    ch += `<div class="choice">${box('rob house ' + s.cur, `${o.same ? 'prevTwo' : 'prevOne'} + nums[${s.cur}]<br>= ${o.src} + ${o.a}`, o.take, 'rob')}` +
+          `${box('skip house ' + s.cur, `prevOne<br>&nbsp;`, o.skip, 'skip')}</div>` +
+          `<div class="verdict">currentBest = max(${o.skip}, ${o.take}) = <b>${s.decided ? Math.max(o.skip, o.take) : '?'}</b></div>`;
+  } else if (!s.cmp) {
+    ch = `<span class="empty">${s.final !== undefined ? 'done' : s.line === 20 || s.line === 21 ? 'rolling the states forward…' : 'the loop starts at i = 1'}</span>`;
+  }
+  document.getElementById('choice').innerHTML = ch;
+
+  // vars
+  const show = (v, k) => `<span class="val ${s.chg === k ? 'chg' : ''}">${v === null || v === undefined ? '—' : v}</span>`;
+  document.getElementById('vars').innerHTML =
+    `<span class="k">i</span>${show(s.i)}` +
+    `<span class="k">prevTwo</span>${show(s.prevTwo, 'prevTwo')}` +
+    `<span class="k">prevOne</span>${show(s.prevOne, 'prevOne')}` +
+    `<span class="k">takeCurrent</span>${show(s.take, 'take')}` +
+    `<span class="k">currentBest</span>${show(s.best, 'best')}`;
+  const r = s.robbed ? [...s.robbed].sort((a, b) => a - b) : [];
+  document.getElementById('answer').innerHTML = s.final !== undefined
+    ? `<div class="answer">return ${s.final}</div>` +
+      `<div class="robbed">One best plan: rob houses <b>${r.join(', ') || 'none'}</b>${r.length ? ` (${r.map(k => s.nums[k]).join(' + ')} = ${s.final})` : ''}. Found by walking the best-so-far row backwards; the code itself only returns the total.</div>`
+    : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let input;
+  try { input = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}.`;
+    return;
+  }
+  steps = simulate(input);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
