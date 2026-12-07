@@ -67,6 +67,7 @@ const GROUPS = [
   {key: 'sort',     name: 'Sorting & Counting',      desc: 'sort first, then one greedy pass',            c: '#db2777', soft: '#fce7f3'},
   {key: 'select',   name: 'Quickselect & Partition', desc: 'partition around a pivot (quickselect, quicksort)', c: '#ea580c', soft: '#ffedd5'},
   {key: 'dp',       name: 'Dynamic Programming',     desc: 'build answers from smaller subproblems',      c: '#4f46e5', soft: '#e0e7ff'},
+  {key: 'hash',     name: 'Hash Map & Prefix Sum',   desc: 'remember what you have seen, look it up in O(1)', c: '#65a30d', soft: '#ecfccb'},
   {key: 'sysdesign', name: 'System Design',          desc: 'architecture write-ups with charts',          c: '#0891b2', soft: '#cffafe'},
 ];
 
@@ -111,6 +112,8 @@ const PROBLEMS = [
   // Dynamic Programming
   {n: 198, title: 'House Robber', slug: 'house-robber', g: 'dp', tech: 'Bottom-up DP (rob it or skip it)', tags: ['1D DP', 'array']},
   {n: 3840, title: 'House Robber V', slug: 'house-robber-v', g: 'dp', tech: 'Rolling DP (same color ⇒ skip a neighbor)', tags: ['1D DP', 'O(1) space', 'array']},
+  // Hash Map & Prefix Sum
+  {n: 560, title: 'Subarray Sum Equals K', slug: 'subarray-sum-equals-k', g: 'hash', tech: 'Prefix sum + hash map', tags: ['prefix sum', 'hash map', 'array']},
   // System Design
   {n: null, title: 'Discord-style Chat on Elixir / Phoenix', slug: 'system-design/discord-chat-elixir-phoenix', g: 'sysdesign', tech: 'Phoenix Channels + one GenServer per guild', tags: ['Elixir', 'WebSockets', 'fan-out']},
 ];
