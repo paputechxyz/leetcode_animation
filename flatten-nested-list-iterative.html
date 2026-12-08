@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flatten Nested List — Iterative Stack + reversed() Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h3{margin:16px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+
+  /* number chips: each number keeps one hue = its position in the flattened output */
+  .num{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-width:30px;height:30px;padding:0 7px;border-radius:8px;
+       font:700 15px Menlo,monospace;background:hsl(var(--h),80%,94%);border:2px solid hsl(var(--h),60%,50%);color:hsl(var(--h),70%,28%);
+       transition:all .25s;vertical-align:middle;position:relative}
+  .num sub{font:600 9px Menlo,monospace;color:hsl(var(--h),40%,45%);margin-left:1px}
+  .num.done{background:hsl(var(--h),62%,48%);color:#fff}
+  .num.done sub{color:#ffffffcc}
+  .num.cur{box-shadow:0 0 0 4px var(--amber);transform:scale(1.12)}
+  .num.wait{opacity:.55}
+  .lst{display:inline-flex;align-items:center;gap:4px;padding:2px 3px;border-radius:9px;vertical-align:middle;transition:all .25s}
+  .br{font:700 20px Menlo,monospace;color:#a8a29e}
+  .cm{color:#c0b9ae;font:14px Menlo,monospace}
+  .lst.onstack>.br{color:var(--blue)}
+  .lst.cur{background:var(--amber-soft);box-shadow:0 0 0 2px var(--amber)}
+  .lst.cur>.br{color:#b45309}
+  .lst.opened>.br{color:#d6d3d1}
+  .tree{font-size:15px;padding:14px 8px;background:#faf8f4;border-radius:10px;overflow-x:auto;white-space:nowrap}
+  .tree .rootlbl{font:600 13px Menlo,monospace;color:var(--muted);margin-right:6px}
+
+  /* reversed() lens */
+  .lens{position:relative;background:#faf8f4;border-radius:10px;padding:10px 12px;min-height:150px}
+  .lens svg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .lrow{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .lrow + .lrow{margin-top:46px}
+  .lname{font:600 12px Menlo,monospace;color:var(--muted);width:150px;flex-shrink:0;text-align:right}
+  .lname b{color:#c2410c}
+  .lcells{display:flex;gap:14px;align-items:flex-end}
+  .lc{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 6px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+  .lc .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .lc.topcell{border:2px solid var(--amber);background:var(--amber-soft)}
+  .lens .lnote{margin-top:10px;font-size:13px;color:#57534e;position:relative;z-index:1}
+  .lens .idle{color:var(--muted);font-style:italic;font-size:14px;padding:44px 0;text-align:center}
+  .xline{stroke:#c2410c;stroke-width:2;fill:none;opacity:.55}
+  .xline.top{stroke:var(--amber);stroke-width:3.5;opacity:1}
+  .xline.flat{stroke:#78716c}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px;align-items:center}
+  .legend .num{min-width:22px;height:22px;font-size:12px;padding:0 4px}
+  .legend .rainbow{display:inline-block;width:90px;height:10px;border-radius:5px;background:linear-gradient(90deg,hsl(0,62%,55%),hsl(60,62%,55%),hsl(120,62%,48%),hsl(180,62%,48%),hsl(240,62%,58%),hsl(290,62%,55%));vertical-align:middle;margin-right:4px}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}
+  .rev{color:#c2410c;font-weight:700;background:#ffedd5;border-radius:3px;padding:0 2px}
+  .gone{color:#e11d48;text-decoration:line-through;opacity:.6}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px;line-height:1.5}
+  .msg .num{height:24px;min-width:24px;font-size:13px;padding:0 5px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+
+  .stackwrap{display:flex;gap:18px;align-items:flex-start}
+  .stack{display:flex;flex-direction:column;gap:5px;min-width:240px}
+  .si{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;background:#f8fafc;border:1px solid var(--line)}
+  .si .ix{font:11px Menlo,monospace;color:var(--muted);width:26px}
+  .si.top{border:2px solid var(--amber);background:#fffbeb}
+  .si.new{animation:pop .35s;box-shadow:0 0 0 3px #bfdbfe}
+  .si .tag{margin-left:auto;font-size:11px;color:#b45309;font-weight:600}
+  .curbox{min-width:150px;padding:8px 10px;border-radius:10px;border:2px dashed var(--line);text-align:center}
+  .curbox .lbl{font:600 12px Menlo,monospace;color:var(--muted);margin-bottom:6px}
+  .curbox.on{border:2px solid var(--amber);background:var(--amber-soft)}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .rarr{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:56px}
+  .rc{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .rc .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .rc .ix.bad{color:var(--red);font-weight:700}
+  .rc.new .num{animation:pop .35s;box-shadow:0 0 0 4px #bbf7d0}
+  .cmp{margin-top:12px;font-size:14px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4}
+  .cmp .yes{color:var(--green);font-weight:700}
+  .cmp .no{color:#78716c;font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  .answer.bad{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+  .toggle{font-size:13px;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fed7aa}
+</style>
+</head>
+<body>
+<header>
+  <h1>Flatten a Nested List — iterative stack + <code>reversed()</code></h1>
+  <p>A stack pops from the <b>end</b>. To pop a list's <b>first</b> element first, push its elements <b>last-to-first</b> — that's all <code>reversed()</code> is doing. Each number keeps one color = its position in the final output, so you can watch the order survive.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Input <code style="text-transform:none">items</code> <span style="text-transform:none;letter-spacing:0">(small #k = where the number must end up)</span></h2>
+    <div class="tree" id="tree"></div>
+    <h3 id="lensTitle">reversed() lens</h3>
+    <div class="lens" id="lens"></div>
+    <div class="legend">
+      <span><span class="rainbow"></span>color = output position (#1 red → last violet)</span>
+      <span><span class="num" style="--h:200">7</span> waiting</span>
+      <span><span class="num done" style="--h:200">7</span> appended to result</span>
+      <span><span class="num cur" style="--h:200">7</span> current</span>
+      <span style="color:var(--blue);font-weight:700">[ ]</span><span style="margin-left:-10px">list on stack</span>
+      <span style="color:#d6d3d1;font-weight:700">[ ]</span><span style="margin-left:-10px">list already opened</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>What <code>reversed(x)</code> returns:</b> a lazy iterator that walks <code>x</code> from index <code>len(x)-1</code> down to <code>0</code>.
+      It copies nothing; <code>list(...)</code> or <code>extend(...)</code> consumes it.<br>
+      <b>Why it's needed:</b> <code>extend</code> pushes left→right, so whatever is pushed <b>last</b> sits on <b>top</b> and is popped <b>first</b>.
+      Feeding it the list backwards means the list's first element is pushed last → popped first → appended first. Order kept.<br>
+      <b>Try the toggle</b> “without reversed()” below: the stack then pops each list's last element first and the output comes out mirrored.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(N)</span>
+        <span class="cxw">N = numbers + lists at every depth. Each element is pushed once and popped once, and <code>reversed()</code> over a list of k children costs O(k); summed over all lists that's O(N).</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(N)</span>
+        <span class="cxw">The stack can hold up to O(N) elements at once (a flat list puts all N on it at the start); <code>result</code> holds the n numbers. <code>reversed(current)</code> is an iterator, so it adds O(1), but <code>list(reversed(items))</code> copies the top level.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2>stack <span style="text-transform:none;letter-spacing:0">(top drawn first — that's what pop() takes)</span></h2>
+      <div class="stackwrap"><div class="stack" id="stack"></div><div class="curbox" id="cur"></div></div>
+    </div>
+    <div class="panel"><h2><code>result</code></h2><div class="rarr" id="result"></div><div id="cmp"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1800">Slow</option>
+      <option value="1100" selected>Normal</option>
+      <option value="550">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">items:</label>
+    <input type="text" id="input" value="[1, [2, [3, 4], 5], 6]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[1, [2, [3, 4], 5], 6]">nested (→ [1,2,3,4,5,6])</button>
+    <button class="preset" data-t="[[1, 2], 3, [4, [5]]]">mixed (→ [1,2,3,4,5])</button>
+    <button class="preset" data-t="[1, [], [2, []], 3]">empty lists (→ [1,2,3])</button>
+    <button class="preset" data-t="[4, 7, 9]">flat (→ [4,7,9])</button>
+    <label class="toggle"><input type="checkbox" id="norev"> compare: without <code>reversed()</code></label>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const R = s => `<span class="rev">${s}</span>`;
+function codeLines(useRev) {
+  return [
+    `<span class="kw">def</span> <span class="fn">flatten_iterative</span>(items):`,
+    useRev ? `    stack = <span class="fn">list</span>(${R('reversed(items)')})`
+           : `    stack = <span class="fn">list</span>(items)   <span class="gone"># reversed() removed</span>`,
+    `    result = []`,
+    ``,
+    `    <span class="kw">while</span> stack:`,
+    `        current = stack.<span class="fn">pop</span>()`,
+    `        <span class="kw">if</span> <span class="fn">isinstance</span>(current, <span class="ty">list</span>):`,
+    useRev ? `            stack.<span class="fn">extend</span>(${R('reversed(current)')})`
+           : `            stack.<span class="fn">extend</span>(current)   <span class="gone"># reversed() removed</span>`,
+    `        <span class="kw">else</span>:`,
+    `            result.<span class="fn">append</span>(current)`,
+    ``,
+    `    <span class="kw">return</span> result`,
+  ];
+}
+const codeEl = document.getElementById('code');
+
+let nodes = [], rootId = 0, nNums = 0, steps = [], idx = 0, timer = null, useRev = true;
+
+function parse(str) {
+  const v = JSON.parse(str);
+  if (!Array.isArray(v)) throw new Error('items must be a list');
+  (function chk(x) {
+    if (Array.isArray(x)) x.forEach(chk);
+    else if (!Number.isFinite(x)) throw new Error('only numbers and lists are allowed');
+  })(v);
+  return v;
+}
+function build(v) {
+  const id = nodes.length;
+  if (Array.isArray(v)) { const n = {id, type: 'list', kids: []}; nodes.push(n); n.kids = v.map(build); return id; }
+  nodes.push({id, type: 'num', val: v}); return id;
+}
+function assignOrder() {
+  nNums = 0;
+  (function walk(id) { const n = nodes[id]; if (n.type === 'num') n.ord = nNums++; else n.kids.forEach(walk); })(rootId);
+}
+const hue = ord => nNums <= 1 ? 200 : Math.round(ord * 290 / (nNums - 1));
+const txt = id => { const n = nodes[id]; return n.type === 'num' ? String(n.val) : '[' + n.kids.map(txt).join(', ') + ']'; };
+
+// chip: ctx 'tree' shows state + order labels; other contexts show color only
+function chip(id, s, ctx) {
+  const n = nodes[id];
+  if (n.type === 'num') {
+    let cls = '';
+    if (ctx === 'tree') cls = s.cur === id ? 'cur' : s.done.has(id) ? 'done' : '';
+    if (ctx === 'result') cls = 'done';
+    const sub = ctx === 'tree' || ctx === 'result' && !useRev ? `<sub>#${n.ord + 1}</sub>` : '';
+    return `<span class="num ${cls}" style="--h:${hue(n.ord)}">${n.val}${sub}</span>`;
+  }
+  let cls = '';
+  if (ctx === 'tree' && id !== rootId) cls = s.cur === id ? 'cur' : s.onStack.has(id) ? 'onstack' : s.opened.has(id) ? 'opened' : '';
+  const inner = n.kids.map(k => chip(k, s, ctx)).join('<span class="cm">,</span>');
+  return `<span class="lst ${cls}"><span class="br">[</span>${inner}<span class="br">]</span></span>`;
+}
+
+function simulate() {
+  const out = [], stack = [], result = [], done = new Set(), opened = new Set();
+  let cur = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, stack: [...stack], result: [...result], done: new Set(done), opened: new Set(opened),
+    onStack: new Set(stack), cur, ...extra
+  });
+  const C = id => chip(id, null, 'msg');
+  const srcList = ids => '[' + ids.map(C).join(', ') + ']';
+  const items = nodes[rootId].kids;
+
+  // line 2
+  if (useRev) {
+    snap(2, items.length
+      ? `<b>reversed(items)</b> walks <code>items</code> from the last index (${items.length - 1}) down to 0: ${srcList(items)} → ${srcList([...items].reverse())}. Nothing is copied yet — it's just a backwards view.`
+      : `<code>items</code> is empty, so <b>reversed(items)</b> yields nothing.`,
+      {lens: {src: items, label: 'items', phase: 'view'}});
+  } else {
+    snap(2, `Without reversed(): the stack is a plain copy of items in the <b>same</b> order ${srcList(items)}.`,
+      {lens: {src: items, label: 'items', phase: 'view'}});
+  }
+  const pushedTop = useRev ? [...items].reverse() : [...items];
+  stack.push(...pushedTop);
+  snap(2, stack.length
+    ? (useRev
+      ? `<b>list(...)</b> stores that backwards order. The stack's top is its <b>last</b> slot, which holds ${C(items[0])} — the <b>first</b> element of items. So it will be popped first. ✓`
+      : `The top of the stack is now ${C(items[items.length - 1])}, the <b>last</b> element of items — it will be popped first. ✗ Order is already flipped.`)
+    : `The stack is empty.`,
+    {lens: {src: items, label: 'items', phase: 'pushed'}, pushed: new Set(pushedTop)});
+  snap(3, `<b>result = []</b>.`);
+
+  while (true) {
+    if (!stack.length) { cur = null; snap(5, `<b>while stack</b>: the stack is empty → loop ends.`); break; }
+    snap(5, `<b>while stack</b>: ${stack.length} item${stack.length > 1 ? 's' : ''} left → keep going.`);
+    cur = stack.pop();
+    const n = nodes[cur];
+    snap(6, `<b>stack.pop()</b> removes the top: current = ${C(cur)}.`);
+    if (n.type === 'list') {
+      opened.add(cur);
+      snap(7, `isinstance(current, list) → <b>True</b>. It's a list, so open it up.`, {cmp: true});
+      if (!n.kids.length) {
+        snap(8, `current is <b>[]</b>: ${useRev ? 'reversed([])' : 'it'} yields nothing, so nothing is pushed. (This is how empty lists vanish.)`,
+          {lens: {src: [], label: 'current', phase: 'view'}});
+        continue;
+      }
+      const order = useRev ? [...n.kids].reverse() : [...n.kids];
+      snap(8, useRev
+        ? `<b>reversed(current)</b> gives the children last → first: ${srcList(n.kids)} → ${srcList(order)}.`
+        : `<b>extend(current)</b> without reversing pushes ${srcList(n.kids)} in its normal order.`,
+        {lens: {src: n.kids, label: 'current', phase: 'view'}});
+      stack.push(...order);
+      snap(8, useRev
+        ? `<b>extend</b> pushes them left → right, so ${C(n.kids[0])} (the list's first child) is pushed <b>last</b> and lands on <b>top</b>: it's popped next. ✓`
+        : `${C(n.kids[n.kids.length - 1])} (the list's <b>last</b> child) is now on top and will be popped before ${C(n.kids[0])}. ✗`,
+        {lens: {src: n.kids, label: 'current', phase: 'pushed'}, pushed: new Set(order)});
+    } else {
+      snap(7, `isinstance(current, list) → <b>False</b>. ${C(cur)} is a number.`, {cmp: false});
+      result.push(cur); done.add(cur);
+      const ok = n.ord === result.length - 1;
+      snap(10, `<b>result.append(${n.val})</b> → position ${result.length}. ` + (ok
+        ? `It should be #${n.ord + 1} — ✓ correct spot.`
+        : `It should be #${n.ord + 1} — ✗ out of order.`), {appended: result.length - 1});
+      cur = null;
+    }
+  }
+  const good = result.every((id, i) => nodes[id].ord === i);
+  snap(12, `Return <b>[${result.map(id => nodes[id].val).join(', ')}]</b>` + (good
+    ? ` — colors run in order #1 → #${nNums}: every number kept its left-to-right position.`
+    : ` — the colors are scrambled. Without reversed(), each list's elements came out last-first.`), {final: true, good});
+  return out;
+}
+
+function renderLens(s) {
+  const el = document.getElementById('lens');
+  const L = s.lens;
+  if (!L) {
+    el.innerHTML = `<div class="idle">The lens shows up on line 2 and line 8, whenever <code>reversed()</code> runs.</div>`;
+    return;
+  }
+  if (!L.src.length) { el.innerHTML = `<div class="idle"><code>reversed([])</code> → nothing to push.</div>`; return; }
+  const k = L.src.length;
+  const order = useRev ? [...L.src].reverse() : [...L.src];
+  const top = useRev ? L.src[0] : L.src[k - 1];
+  const cell = (id, i, extra = '') => `<div class="lc ${extra}" data-id="${id}">${chip(id, null, 'lens')}<span class="ix">${i}</span></div>`;
+  let h = `<svg id="lensSvg"></svg>`;
+  h += `<div class="lrow" id="lr1"><span class="lname">${L.label} (index)</span><div class="lcells">${L.src.map((id, i) => cell(id, `[${i}]`)).join('')}</div></div>`;
+  h += `<div class="lrow" id="lr2"><span class="lname">${useRev ? `<b>reversed(${L.label})</b>` : `${L.label} as-is`}<br>push order</span><div class="lcells">` +
+    order.map((id, j) => cell(id, j === k - 1 ? `push ${j + 1} → top` : `push ${j + 1}`, L.phase === 'pushed' && id === top ? 'topcell' : '')).join('') + `</div></div>`;
+  h += `<div class="lnote">${useRev
+    ? `Each element at index <b>i</b> moves to position <b>${k - 1} − i</b>. The last one pushed (${chip(top, null, 'lens')}) ends on top — the list's <b>first</b> element.`
+    : `No flip: the last one pushed (${chip(top, null, 'lens')}) is the list's <b>last</b> element, and it ends on top.`}</div>`;
+  el.innerHTML = h;
+  // draw mapping lines
+  const svg = document.getElementById('lensSvg'), box = el.getBoundingClientRect();
+  const r1 = [...document.querySelectorAll('#lr1 .lc')], r2 = [...document.querySelectorAll('#lr2 .lc')];
+  let lines = '';
+  r1.forEach(a => {
+    const b = r2.find(x => x.dataset.id === a.dataset.id);
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    const x1 = ra.left + ra.width / 2 - box.left, y1 = ra.bottom - box.top;
+    const x2 = rb.left + rb.width / 2 - box.left, y2 = rb.top - box.top;
+    const isTop = L.phase === 'pushed' && +a.dataset.id === top;
+    lines += `<path class="xline ${useRev ? '' : 'flat'} ${isTop ? 'top' : ''}" d="M${x1},${y1} C${x1},${y1 + 24} ${x2},${y2 - 24} ${x2},${y2}" marker-end="url(#ah)"/>`;
+  });
+  svg.innerHTML = `<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>` + lines;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+  document.getElementById('tree').innerHTML = `<span class="rootlbl">items =</span>` + chip(rootId, s, 'tree');
+  document.getElementById('lensTitle').textContent = s.lens
+    ? (useRev ? `reversed(${s.lens.label}) — line ${s.line}` : `${s.lens.label} pushed as-is (no reversed) — line ${s.line}`)
+    : 'reversed() lens';
+  renderLens(s);
+
+  // stack, top first
+  const stEl = document.getElementById('stack');
+  stEl.innerHTML = s.stack.length
+    ? s.stack.map((id, i) => ({id, i})).reverse().map(({id, i}, j) =>
+        `<div class="si ${j === 0 ? 'top' : ''} ${s.pushed && s.pushed.has(id) ? 'new' : ''}"><span class="ix">[${i}]</span>${chip(id, null, 'stack')}${j === 0 ? '<span class="tag">← top · pop() next</span>' : ''}</div>`).join('')
+    : '<span class="empty">stack is empty</span>';
+  const curEl = document.getElementById('cur');
+  curEl.className = 'curbox' + (s.cur !== null ? ' on' : '');
+  curEl.innerHTML = `<div class="lbl">current</div>` + (s.cur !== null ? chip(s.cur, null, 'stack') : '<span class="empty">—</span>');
+
+  // result
+  const rEl = document.getElementById('result');
+  rEl.innerHTML = s.result.length
+    ? s.result.map((id, i) => {
+        const bad = nodes[id].ord !== i;
+        return `<div class="rc ${s.appended === i ? 'new' : ''}">${chip(id, null, 'result')}<span class="ix ${bad ? 'bad' : ''}">[${i}]</span></div>`;
+      }).join('')
+    : '<span class="empty">[]</span>';
+  document.getElementById('cmp').innerHTML = s.cmp !== undefined
+    ? `<div class="cmp">isinstance(current, list) ? ${s.cmp ? '<span class="yes">True → extend</span>' : '<span class="no">False → append</span>'}</div>`
+    : '';
+  const vals = s.result.map(id => nodes[id].val);
+  document.getElementById('answer').innerHTML = s.final
+    ? `<div class="answer ${s.good ? '' : 'bad'}">return [${vals.join(', ')}]${s.good ? '' : `   (expected [${expected().join(', ')}])`}</div>`
+    : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+function expected() { const o = []; (function w(id) { const n = nodes[id]; n.type === 'num' ? o.push(n.val) : n.kids.forEach(w); })(rootId); return o; }
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let v;
+  try { v = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>[1, [2, [3, 4], 5], 6]</code>.`;
+    return;
+  }
+  useRev = !document.getElementById('norev').checked;
+  codeEl.innerHTML = codeLines(useRev).map(l => `<div>${l}</div>`).join('');
+  nodes = []; rootId = build(v); assignOrder();
+  steps = simulate();
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.getElementById('norev').onchange = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+window.addEventListener('resize', () => steps.length && render());
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
