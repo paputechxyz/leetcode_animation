@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>76. Minimum Window Substring — Sliding Window Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #svg{width:100%;height:280px;display:block}
+
+  .cell rect{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .25s}
+  .cell text{font:700 20px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .cell.outside rect{fill:#faf8f4;stroke:#e7e2d8}
+  .cell.outside text{fill:#c0b9ae}
+  .cell.want rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .cell.filler rect{fill:#fff;stroke:#a8a29e}
+  .cell.filler text{fill:#78716c}
+  .cell.leaving rect{fill:var(--gray-soft);stroke:var(--gray);stroke-dasharray:4 3}
+  .cell.leaving text{fill:#94a3b8}
+  .cell.new rect{stroke-width:4.5;stroke:var(--amber)}
+  .ix{font:11px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .win{fill:none;stroke:var(--purple);stroke-width:3}
+  .win.ok{stroke:var(--green);stroke-width:3.5}
+  .bestbar{stroke:var(--green);stroke-width:6;stroke-linecap:round}
+  .bestlabel{font:700 12px sans-serif;fill:var(--green)}
+  .tag text{font:700 11.5px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#fff}
+  .gtitle{font:600 12px sans-serif;fill:var(--muted)}
+  .tlabel{font:700 15px Menlo,monospace;fill:var(--ink)}
+  .dot{stroke-width:2}
+  .dot.miss{fill:var(--amber-soft);stroke:var(--amber)}
+  .dot.got{fill:var(--green-soft);stroke:var(--green)}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-want::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-fill::before{background:#fff;border-color:#a8a29e!important}
+  .lg-new::before{background:#fff;border-color:var(--amber)!important}
+  .lg-leave::before{background:var(--gray-soft);border-color:var(--gray)!important;border-style:dashed!important}
+  .lg-out::before{background:#faf8f4;border-color:#e7e2d8!important}
+  .lg-ok::before{background:transparent;border-color:var(--green)!important}
+  .lg-best::before{background:var(--green);border-color:var(--green)!important;height:5px!important;vertical-align:3px!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.nu{color:#c2410c}.st{color:#15803d}.cm{color:#a8a29e;font-style:italic}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 82px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1.15fr;gap:18px}
+  .vars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .var{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4}
+  .var .k{font:12px Menlo,monospace;color:var(--muted)}
+  .var .v{font:700 20px Menlo,monospace}
+  .var.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .var.best .v{color:var(--green)}
+  .needs{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+  .nd{border:2px solid var(--line);border-radius:10px;padding:6px 10px;min-width:92px;background:#faf8f4}
+  .nd.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .nd .h{font:700 13px Menlo,monospace;margin-bottom:5px}
+  .nd .h .pos{color:#b45309}.nd .h .zero{color:var(--green)}.nd .h .neg{color:#64748b}
+  .slots{display:flex;gap:4px;flex-wrap:wrap}
+  .sl{width:20px;height:20px;border-radius:5px;border:2px solid;font:700 11px Menlo,monospace;display:flex;align-items:center;justify-content:center}
+  .sl.have{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .sl.miss{background:#fff;border-color:var(--amber);border-style:dashed;color:#b45309}
+  .sl.extra{background:var(--gray-soft);border-color:var(--gray);color:#64748b}
+  .others{margin-top:10px;font:12.5px Menlo,monospace;color:var(--muted)}
+  .others .chip{display:inline-block;padding:1px 7px;margin:2px 4px 2px 0;border-radius:6px;background:var(--gray-soft);border:1px solid var(--gray);color:#475569}
+  .others .chip.chg{background:var(--amber-soft);border-color:var(--amber)}
+  .needlbl{font:12px Menlo,monospace;color:var(--muted);margin-top:10px;word-break:break-all}
+  table.hist{border-collapse:collapse;font:12.5px Menlo,monospace;width:100%}
+  table.hist th{font:600 11px sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  table.hist td{padding:3px 6px;border-bottom:1px solid #f1ede5}
+  table.hist tr.cur td{background:var(--amber-soft)}
+  table.hist .rec{color:var(--green);font-weight:700}
+  table.hist .no{color:var(--muted)}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  .answer.none{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:260px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>76. Minimum Window Substring — Sliding Window with a need counter</h1>
+  <p>Grow <code>right</code> until the window holds every char of t (<b>missing = 0</b>), then shrink <code>left</code> as far as it stays valid, recording the shortest window seen.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>String s &amp; window</h2>
+    <svg id="svg"></svg>
+    <div class="legend">
+      <span class="lg-want">char of t in window</span>
+      <span class="lg-fill">other char in window</span>
+      <span class="lg-new">just added</span>
+      <span class="lg-leave">leaving (s[left])</span>
+      <span class="lg-out">outside window</span>
+      <span class="lg-ok">window covers t</span>
+      <span class="lg-best">best window so far</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b><code>need[c]</code></b> = copies of c that t requires minus copies in the window. Positive means still short. Zero means exactly enough. Negative means surplus (or c isn't in t at all).</p>
+      <p><b><code>missing</code></b> = how many chars of t (with repeats) the window still lacks. It only drops when we add a char that was still wanted (<code>need[c] &gt; 0</code>), and only rises when dropping a char makes <code>need</code> go positive again. So <code>missing == 0</code> is an O(1) "window covers t" test.</p>
+      <p><b>Shrink while valid.</b> Every valid window is a candidate. Once dropping <code>s[left]</code> breaks it, go back to growing <code>right</code>.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(m + n)</span>
+        <span class="cxw">m = len(s), n = len(t). Building <code>Counter(t)</code> is O(n). <code>right</code> moves m times and <code>left</code> at most m times in total, so each char enters and leaves the window once, with O(1) counter work each time. The final slice is O(m) at most.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(σ)</span>
+        <span class="cxw"><code>need</code> has one key per distinct char seen in t or s, so it's bounded by the alphabet size σ (52 English letters here, effectively O(1)). The returned substring is the output and takes up to O(m).</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel">
+      <h2>Variables &amp; <code>need</code></h2>
+      <div class="vars" id="vars"></div>
+      <div class="needs" id="needs"></div>
+      <div class="others" id="others"></div>
+      <div class="needlbl" id="needlbl"></div>
+    </div>
+    <div class="panel">
+      <h2>Valid windows checked (missing == 0)</h2>
+      <div id="hist"></div>
+      <div id="answer"></div>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1800">Slow</option>
+      <option value="1100" selected>Normal</option>
+      <option value="550">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">s, t:</label>
+    <input type="text" id="input" value='"ADOBECODEBANC", "ABC"'>
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t='"ADOBECODEBANC", "ABC"'>#1 → "BANC"</button>
+    <button class="preset" data-t='"a", "a"'>#2 "a", "a" → "a"</button>
+    <button class="preset" data-t='"a", "aa"'>#3 "a", "aa" → ""</button>
+    <button class="preset" data-t='"AABXCBAA", "AAB"'>"AABXCBAA", "AAB" → "AAB"</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">from</span> typing <span class="kw">import</span> <span class="ty">Optional</span>`,
+  `<span class="kw">from</span> collections <span class="kw">import</span> <span class="ty">Counter</span>`,
+  ``,
+  ``,
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">minWindow</span>(self, s: <span class="ty">str</span>, t: <span class="ty">str</span>) -> <span class="ty">str</span>:`,
+  `        need = <span class="ty">Counter</span>(t)`,
+  `        missing = <span class="fn">len</span>(t)`,
+  `        left = <span class="nu">0</span>`,
+  `        best_start, best_len = <span class="nu">0</span>, <span class="fn">float</span>(<span class="st">"inf"</span>)`,
+  `        <span class="kw">for</span> right, c <span class="kw">in</span> <span class="fn">enumerate</span>(s):`,
+  `            <span class="kw">if</span> need[c] &gt; <span class="nu">0</span>:`,
+  `                missing -= <span class="nu">1</span>`,
+  `            need[c] -= <span class="nu">1</span>`,
+  `            <span class="kw">while</span> missing == <span class="nu">0</span>:`,
+  `                <span class="kw">if</span> right - left + <span class="nu">1</span> &lt; best_len:`,
+  `                    best_start, best_len = left, right - left + <span class="nu">1</span>`,
+  `                need[s[left]] += <span class="nu">1</span>`,
+  `                <span class="kw">if</span> need[s[left]] &gt; <span class="nu">0</span>:`,
+  `                    missing += <span class="nu">1</span>`,
+  `                left += <span class="nu">1</span>`,
+  `        <span class="kw">return</span> <span class="st">""</span> <span class="kw">if</span> best_len == <span class="fn">float</span>(<span class="st">"inf"</span>) <span class="kw">else</span> s[best_start:best_start + best_len]`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let S = '', T = '', REQ = {}, TCH = [], steps = [], idx = 0, timer = null;
+const fmtNeed = need => `Counter({${Object.entries(need).map(([k, v]) => `'${k}': ${v}`).join(', ')}})`;
+const fmtLen = v => v === Infinity ? 'inf' : v;
+
+function simulate(s, t) {
+  S = s; T = t;
+  REQ = {}; for (const ch of t) REQ[ch] = (REQ[ch] || 0) + 1;
+  TCH = Object.keys(REQ);
+  const out = [], need = {}, hist = [];
+  let missing = 0, left = 0, best_start = 0, best_len = Infinity, right = null;
+  const snap = (line, msg, ex = {}) => out.push({
+    line, msg, left, right, missing, best_start, best_len,
+    need: {...need}, hist: hist.map(h => ({...h})), ...ex
+  });
+
+  for (const ch of t) need[ch] = (need[ch] || 0) + 1;
+  snap(7, `<b>need = ${fmtNeed(need)}</b>. Each value is how many more copies of that char the window still needs.`, {chg: ['need']});
+  missing = t.length;
+  snap(8, `<b>missing = ${missing}</b>: the empty window lacks all ${missing} chars of t.`, {chg: ['missing']});
+  snap(9, `<b>left = 0</b>: the left edge of the window.`, {chg: ['left']});
+  snap(10, `<b>best_start = 0, best_len = inf</b>: no valid window found yet.`, {chg: ['best_start', 'best_len']});
+
+  for (right = 0; right < s.length; right++) {
+    const c = s[right], g = need[c] || 0;
+    if (g > 0) {
+      missing -= 1;
+      snap(13, `<b>right = ${right}</b>, c = <b>'${c}'</b>. need['${c}'] = ${g} &gt; 0, so the window still wanted it → <b>missing = ${missing}</b>.`, {chg: ['right', 'missing'], newCell: right});
+    } else {
+      snap(12, `<b>right = ${right}</b>, c = <b>'${c}'</b>. need['${c}'] = ${g}, not &gt; 0: ${REQ[c] ? `we already have enough '${c}'` : `'${c}' isn't in t`}. missing stays <b>${missing}</b>.`, {chg: ['right'], newCell: right});
+    }
+    need[c] = g - 1;
+    snap(14, `need['${c}'] -= 1 → <b>${need[c]}</b>${need[c] < 0 ? ' (negative = surplus the window could lose)' : need[c] === 0 ? " (exactly enough '" + c + "' now)" : ''}.`, {nchg: c, newCell: right});
+
+    for (;;) {
+      if (missing !== 0) {
+        snap(15, `missing = <b>${missing}</b> ≠ 0 → the window doesn't cover t yet. Keep growing right.`);
+        break;
+      }
+      const L = right - left + 1, prev = best_len, rec = L < best_len;
+      if (rec) { best_start = left; best_len = L; }
+      hist.push({left, right, win: s.slice(left, right + 1), len: L, rec});
+      snap(rec ? 17 : 16, rec
+        ? `missing = 0 → window <b>"${s.slice(left, right + 1)}"</b> covers t ✓. Length ${L} &lt; best_len ${fmtLen(prev)} → new best: <b>best_start = ${left}, best_len = ${L}</b>.`
+        : `missing = 0 → window "${s.slice(left, right + 1)}" covers t ✓, but length ${L} ≥ best_len ${best_len}, so it's not shorter.`,
+        {valid: true, chg: rec ? ['best_start', 'best_len'] : []});
+      const lc = s[left];
+      need[lc] = (need[lc] || 0) + 1;
+      if (need[lc] > 0) {
+        missing += 1;
+        snap(20, `Drop s[${left}] = '${lc}': need['${lc}'] += 1 → <b>${need[lc]}</b> &gt; 0. The window is now short a '${lc}' → <b>missing = ${missing}</b>.`, {leaving: left, nchg: lc, chg: ['missing']});
+      } else {
+        snap(19, `Drop s[${left}] = '${lc}': need['${lc}'] += 1 → <b>${need[lc]}</b>, still ≤ 0 (${REQ[lc] ? 'it was a surplus copy' : `'${lc}' isn't in t`}). Window stays valid.`, {leaving: left, nchg: lc});
+      }
+      left += 1;
+      snap(21, `<b>left = ${left}</b>. The window shrinks from the left.`, {chg: ['left']});
+    }
+  }
+  right = null;
+  const ans = best_len === Infinity ? '' : s.slice(best_start, best_start + best_len);
+  snap(22, best_len === Infinity
+    ? `best_len is still inf: no window of s contains all of t → <b>return ""</b>.`
+    : `<b>return "${ans}"</b>: s[${best_start}:${best_start + best_len}], the shortest window that covers "${t}".`, {final: true, ans});
+  return out;
+}
+
+const W = 680, H = 280, Y = 112, CH = 50;
+let xs = [], cw = 0;
+function layout() {
+  const n = S.length;
+  cw = Math.min(56, (W - 40) / n);
+  const x0 = (W - cw * n) / 2 + cw / 2;
+  xs = [...S].map((_, i) => x0 + i * cw);
+  document.getElementById('svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function render() {
+  const s = steps[idx], n = S.length, w = cw - 6;
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const hasWin = s.right !== null && s.left <= s.right;
+  const inWin = i => hasWin && i >= s.left && i <= s.right;
+  let h = `<text class="tlabel" x="20" y="24">t = "${T}"</text>`;
+  h += `<text class="gtitle" x="${W - 20}" y="24" text-anchor="end">window = s[left .. right]</text>`;
+
+  if (s.best_len !== Infinity) {
+    const a = s.best_start, b = s.best_start + s.best_len - 1, y = Y + CH / 2 + 30;
+    h += `<line class="bestbar" x1="${xs[a] - w / 2 + 4}" y1="${y}" x2="${xs[b] + w / 2 - 4}" y2="${y}"/>`;
+    h += `<text class="bestlabel" x="${(xs[a] + xs[b]) / 2}" y="${y + 18}" text-anchor="middle">best = "${S.slice(a, b + 1)}"</text>`;
+  }
+  for (let i = 0; i < n; i++) {
+    let cls = 'outside';
+    if (inWin(i)) cls = REQ[S[i]] ? 'want' : 'filler';
+    if (s.leaving === i) cls = 'leaving';
+    if (s.newCell === i) cls += ' new';
+    h += `<g class="cell ${cls}"><rect x="${xs[i] - w / 2}" y="${Y - CH / 2}" width="${w}" height="${CH}" rx="8"/><text x="${xs[i]}" y="${Y}">${S[i]}</text></g>`;
+    h += `<text class="ix" x="${xs[i]}" y="${Y + CH / 2 + 14}">${i}</text>`;
+  }
+  const tag = (x, y, label, col) => { const tw = label.length * 7 + 14; return `<g class="tag"><rect x="${x - tw / 2}" y="${y - 10}" width="${tw}" height="20" rx="10" fill="${col}"/><text x="${x}" y="${y}">${label}</text></g>`; };
+  if (hasWin) {
+    const x1 = xs[s.left] - w / 2 - 5, x2 = xs[s.right] + w / 2 + 5;
+    h += `<rect class="win ${s.missing === 0 ? 'ok' : ''}" x="${x1}" y="${Y - CH / 2 - 6}" width="${x2 - x1}" height="${CH + 12}" rx="12"/>`;
+    if (s.left === s.right) h += tag(xs[s.left], Y - CH / 2 - 22, 'left = right', '#7c3aed');
+    else { h += tag(xs[s.left], Y - CH / 2 - 22, 'left', '#7c3aed'); h += tag(xs[s.right], Y - CH / 2 - 22, 'right', '#f59e0b'); }
+  } else if (s.right !== null && s.left < n) {
+    h += tag(xs[s.left], Y - CH / 2 - 22, 'left', '#7c3aed');
+  }
+
+  // missing gauge: one dot per char of t
+  const gy = 232, dw = 24, have = T.length - s.missing;
+  h += `<text class="gtitle" x="20" y="${gy - 12}">missing = ${s.missing} of len(t) = ${T.length}${s.missing === 0 ? '  → window covers t ✓' : ''}</text>`;
+  for (let j = 0; j < T.length; j++)
+    h += `<rect class="dot ${j < have ? 'got' : 'miss'}" x="${20 + j * (dw + 6)}" y="${gy}" width="${dw}" height="20" rx="5"/>`;
+  document.getElementById('svg').innerHTML = h;
+
+  const chg = new Set(s.chg || []);
+  const vv = (k, v, extra = '') => `<div class="var ${chg.has(k) ? 'chg' : ''} ${extra}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  document.getElementById('vars').innerHTML = vv('left', s.left) + vv('right', s.right === null ? '—' : s.right) +
+    vv('missing', s.missing) + vv('best_start', s.best_start, 'best') + vv('best_len', fmtLen(s.best_len), 'best');
+
+  // need cards for chars of t
+  document.getElementById('needs').innerHTML = TCH.map(ch => {
+    const r = REQ[ch], v = s.need[ch] ?? 0, got = r - v;
+    let sl = '';
+    for (let j = 0; j < Math.max(r, got); j++)
+      sl += j < r ? (j < got ? `<span class="sl have">${ch}</span>` : `<span class="sl miss">?</span>`) : `<span class="sl extra">+</span>`;
+    const vc = v > 0 ? 'pos' : v === 0 ? 'zero' : 'neg';
+    return `<div class="nd ${s.nchg === ch ? 'chg' : ''}"><div class="h">need['${ch}'] = <span class="${vc}">${v}</span></div><div class="slots">${sl}</div></div>`;
+  }).join('');
+  const others = Object.keys(s.need).filter(ch => !REQ[ch]);
+  document.getElementById('others').innerHTML = others.length
+    ? `not in t (always ≤ 0): ` + others.map(ch => `<span class="chip ${s.nchg === ch ? 'chg' : ''}">'${ch}': ${s.need[ch]}</span>`).join('')
+    : '';
+  document.getElementById('needlbl').textContent = Object.keys(s.need).length ? `need = ${fmtNeed(s.need)}` : 'need = (not built yet)';
+
+  document.getElementById('hist').innerHTML = s.hist.length
+    ? `<table class="hist"><tr><th>left</th><th>right</th><th>window</th><th>len</th><th>new best?</th></tr>` +
+      s.hist.map((r, j) => `<tr class="${j === s.hist.length - 1 && s.valid ? 'cur' : ''}"><td>${r.left}</td><td>${r.right}</td><td>"${r.win}"</td><td>${r.len}</td><td class="${r.rec ? 'rec' : 'no'}">${r.rec ? '★ yes' : 'no'}</td></tr>`).join('') + `</table>`
+    : '<span class="empty">rows appear each time missing hits 0</span>';
+  document.getElementById('answer').innerHTML = s.final
+    ? `<div class="answer ${s.ans ? '' : 'none'}">return "${s.ans}"</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  const m = document.getElementById('input').value.match(/^\s*["']?([A-Za-z]+)["']?\s*,\s*["']?([A-Za-z]+)["']?\s*$/);
+  if (!m || m[1].length > 16 || m[2].length > 10) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input.</b> Use <code>"ADOBECODEBANC", "ABC"</code> (s: 1–16 letters, t: 1–10 letters).`;
+    return;
+  }
+  steps = simulate(m[1], m[2]);
+  layout();
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
