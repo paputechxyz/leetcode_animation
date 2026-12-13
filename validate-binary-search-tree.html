@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>98. Validate Binary Search Tree — DFS Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:8px;margin-top:10px}
+  .tab{font-size:13.5px;padding:7px 14px;border-radius:999px}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #treeSvg{width:100%;height:380px;display:block}
+  .edge{stroke:var(--gray);stroke-width:3}
+  .edge.on{stroke:var(--blue);stroke-width:5}
+  .edge.nulledge{stroke-dasharray:5 5;stroke-width:2;stroke:var(--amber)}
+  .node circle{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
+  .node text{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+  .node.onstack circle{fill:var(--blue-soft);stroke:var(--blue)}
+  .node.ok circle{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .node.ok text{fill:#166534}
+  .node.bad circle{fill:var(--red-soft);stroke:var(--red);stroke-width:4}
+  .node.bad text{fill:#9f1239}
+  .node.skip circle{fill:var(--gray-soft);stroke:var(--gray);stroke-dasharray:4 3}
+  .node.skip text{fill:#94a3b8}
+  .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .nullnode circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:3;stroke-dasharray:4 3}
+  .nullnode text{font-size:12px;fill:#b45309;text-anchor:middle;dominant-baseline:central}
+  .range{font:600 11.5px Menlo,monospace;text-anchor:middle;fill:#57534e}
+  .range.bad{fill:var(--red)}
+  .range.cur{fill:#b45309;font-weight:800}
+  .ord circle{fill:var(--ink)}
+  .ord text{font:700 10.5px Menlo,monospace;fill:#fff;text-anchor:middle;dominant-baseline:central}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-ok::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-bad::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-skip::before{background:var(--gray-soft);border-color:var(--gray)!important;border-style:dashed!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.st{color:#15803d}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+  .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
+  .frame{font-family:Menlo,monospace;font-size:13px;padding:5px 10px;border-radius:6px;background:#f8fafc;border:1px solid var(--line);animation:pop .25s;display:flex;justify-content:space-between;gap:12px}
+  .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .frame .st{font-weight:500;color:#a8a29e}
+  .frame .st .ok{color:var(--green)}
+  .frame .st .bad{color:var(--red)}
+  .frame .st .run{color:var(--blue)}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .vars{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+  .var{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4}
+  .var .k{font:12px Menlo,monospace;color:var(--muted)}
+  .var .v{font:700 20px Menlo,monospace}
+  .var.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .var .v.t{color:var(--green)} .var .v.f{color:var(--red)}
+  .seqlbl{font:600 11px sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+  .seq{display:flex;gap:4px;flex-wrap:wrap;align-items:center;min-height:44px}
+  .seq .c{min-width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534}
+  .seq .c.bad{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  .seq .c.new{animation:pop .35s;box-shadow:0 0 0 4px #fde68a}
+  .seq .lt{font:700 14px Menlo,monospace;color:var(--green)}
+  .seq .lt.bad{color:var(--red)}
+  table.rt{border-collapse:collapse;font:12.5px Menlo,monospace;width:100%}
+  table.rt th{font:600 11px sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  table.rt td{padding:3px 6px;border-bottom:1px solid #f1ede5}
+  table.rt tr.cur td{background:var(--amber-soft)}
+  table.rt .y{color:var(--green);font-weight:700} table.rt .n{color:var(--red);font-weight:700}
+  .cmp{margin-top:12px;font-size:14px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4}
+  .cmp .yes{color:var(--green);font-weight:700}
+  .cmp .no{color:var(--red);font-weight:700}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  .answer.f{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.tab.on:hover{background:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>98. Validate Binary Search Tree — DFS: inorder + prev, or min/max bounds</h1>
+  <p>A BST read <b>inorder</b> (left, node, right) is strictly increasing. Equivalently, every node must fit inside an <b>open range</b> set by all of its ancestors, not just its parent.</p>
+  <div class="tabs">
+    <button class="tab" data-m="A">Solution A · inorder + prev</button>
+    <button class="tab" data-m="B">Solution B · min/max bounds</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Tree <span id="treeNote" style="text-transform:none;letter-spacing:0"></span></h2>
+    <svg id="treeSvg"></svg>
+    <div class="legend">
+      <span class="lg-new">not visited yet</span>
+      <span class="lg-active">current call</span>
+      <span class="lg-stack">waiting on a child call</span>
+      <span class="lg-ok">passed its check</span>
+      <span class="lg-bad">broke the BST rule</span>
+      <span class="lg-skip">skipped (early exit)</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution <span id="codeTag"></span>)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea" id="idea"></div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = nodes. Each node gets at most one call doing O(1) work: a single comparison in A, a range check in B. Both can stop early once a violation is found, but a valid tree is visited in full.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(h)</span>
+        <span class="cxw">h = tree height. Only the recursion stack grows: O(log n) for a balanced tree, O(n) for a chain. A keeps two extra variables (<code>prev</code>, <code>is_valid</code>) and B passes two bounds per frame, both O(1) per level.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2>Call stack</h2><div class="stack" id="stack"></div></div>
+    <div class="panel"><h2 id="stateTitle">State</h2><div id="state"></div><div id="cmp"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">root (level order):</label>
+    <input type="text" id="input" value="[5,4,6,null,null,3,7]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[2,1,3]">#1 [2,1,3] (→ true)</button>
+    <button class="preset" data-t="[5,1,4,null,null,3,6]">#2 (→ false)</button>
+    <button class="preset" data-t="[5,4,6,null,null,3,7]">trap: 3 under 6 (→ false)</button>
+    <button class="preset" data-t="[2,2,2]">duplicates (→ false)</button>
+    <button class="preset" data-t="[8,4,12,2,6,10,14]">full BST (→ true)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODES = {
+  A: [
+    `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+    `    <span class="kw">def</span> <span class="fn">isValidBST</span>(self, root: <span class="ty">TreeNode</span> | <span class="bool">None</span>) -> <span class="ty">bool</span>:`,
+    `        prev = <span class="bool">None</span>`,
+    `        is_valid = <span class="bool">True</span>`,
+    ``,
+    `        <span class="kw">def</span> <span class="fn">dfs</span>(node):`,
+    `            <span class="kw">nonlocal</span> prev, is_valid`,
+    `            <span class="kw">if not</span> node <span class="kw">or</span> is_valid <span class="kw">is</span> <span class="bool">False</span>:`,
+    `                <span class="kw">return</span>`,
+    ``,
+    `            <span class="fn">dfs</span>(node.left)`,
+    ``,
+    `            <span class="kw">if</span> prev <span class="kw">is not</span> <span class="bool">None</span> <span class="kw">and</span> prev &gt;= node.val:`,
+    `                is_valid = <span class="bool">False</span>`,
+    ``,
+    `            prev = node.val`,
+    `            <span class="fn">dfs</span>(node.right)`,
+    ``,
+    `        <span class="fn">dfs</span>(root)`,
+    `        <span class="kw">return</span> is_valid`,
+  ],
+  B: [
+    `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+    `    <span class="kw">def</span> <span class="fn">isValidBST</span>(self, root: <span class="ty">TreeNode</span>) -> <span class="ty">bool</span>:`,
+    ``,
+    `        <span class="kw">def</span> <span class="fn">valid</span>(node, left, right):`,
+    `            <span class="kw">if not</span> node:`,
+    `                <span class="kw">return</span> <span class="bool">True</span>`,
+    `            <span class="kw">if not</span> (node.val &lt; right <span class="kw">and</span> node.val &gt; left):`,
+    `                <span class="kw">return</span> <span class="bool">False</span>`,
+    ``,
+    `            <span class="kw">return</span> (<span class="fn">valid</span>(node.left, left, node.val) <span class="kw">and</span>`,
+    `                    <span class="fn">valid</span>(node.right, node.val, right))`,
+    `        <span class="kw">return</span> <span class="fn">valid</span>(root, <span class="fn">float</span>(<span class="st">"-inf"</span>), <span class="fn">float</span>(<span class="st">"inf"</span>))`,
+  ],
+};
+const IDEAS = {
+  A: `<p><b>Inorder visits a BST in sorted order.</b> <code>dfs</code> goes left, then handles the node, then goes right, so the values arrive smallest first. <code>prev</code> holds the last value handled.</p>
+      <p><b>Strictly increasing check:</b> if <code>prev &gt;= node.val</code>, the order broke (duplicates count as a violation), so set <code>is_valid = False</code>.</p>
+      <p><b>Early exit:</b> new calls return immediately once <code>is_valid</code> is False. Frames already running still finish their remaining lines, which is harmless.</p>`,
+  B: `<p><b>Each node carries an open range (left, right).</b> The root may be anything in (−∞, ∞). Going <b>left</b> lowers the upper bound to <code>node.val</code>. Going <b>right</b> raises the lower bound to <code>node.val</code>.</p>
+      <p><b>Why ranges and not just the parent:</b> a node deep in the right subtree must also be greater than every ancestor it went right from. Comparing only with the parent misses that.</p>
+      <p><b>Short-circuit <code>and</code>:</b> if the left subtree returns False, the right subtree is never called.</p>`,
+};
+
+let MODE = 'A', ROOT = null, nodes = [], steps = [], idx = 0, timer = null, maxDepth = 0, rowH = 0;
+const codeEl = document.getElementById('code');
+const fv = v => v === Infinity ? '∞' : v === -Infinity ? '-∞' : v;
+const py = b => b ? 'True' : 'False';
+
+function parse(str) {
+  const arr = JSON.parse(str.trim().startsWith('[') ? str : '[' + str + ']');
+  if (!Array.isArray(arr) || arr.some(v => v !== null && !Number.isFinite(v))) throw new Error('expected a list of numbers / null');
+  if (arr.filter(v => v !== null).length > 15) throw new Error('keep it to 15 nodes or fewer');
+  return arr;
+}
+function buildTree(list) {
+  nodes = [];
+  if (!list.length || list[0] === null) return null;
+  const mk = v => { const n = {id: nodes.length, val: v, left: null, right: null}; nodes.push(n); return n; };
+  const r = mk(list[0]);
+  const q = [r]; let i = 1;
+  while (q.length && i < list.length) {
+    const n = q.shift();
+    if (i < list.length && list[i] !== null) { n.left = mk(list[i]); q.push(n.left); } i++;
+    if (i < list.length && list[i] !== null) { n.right = mk(list[i]); q.push(n.right); } i++;
+  }
+  return r;
+}
+const W = 640, H = 380, PADY = 40;
+function layout(r) {
+  let x = 0; maxDepth = 0;
+  (function walk(n, d) {
+    if (!n) return;
+    walk(n.left, d + 1);
+    n.x = x++; n.d = d; maxDepth = Math.max(maxDepth, d);
+    walk(n.right, d + 1);
+  })(r, 0);
+  const left = 50, right = W - 50;
+  const colW = x <= 1 ? 0 : (right - left) / (x - 1);
+  rowH = maxDepth === 0 ? 0 : (H - PADY - 64) / maxDepth;
+  nodes.forEach(n => {
+    n.px = x <= 1 ? (left + right) / 2 : left + n.x * colW;
+    n.py = maxDepth === 0 ? H / 2 - 20 : PADY + n.d * rowH;
+  });
+  document.getElementById('treeSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+// ---------- Solution A: inorder + prev ----------
+function simulateA(r) {
+  const out = [], stack = [], st = {}, seq = [];
+  let prev = null, is_valid = true;
+  const snap = (line, msg, ex = {}) => out.push({
+    line, msg, stack: stack.map(f => ({...f})), st: {...st}, seq: seq.map(x => ({...x})), prev, is_valid, ...ex
+  });
+  snap(3, `<b>prev = None</b>: the last value seen in inorder order (none yet).`, {chg: 'prev'});
+  snap(4, `<b>is_valid = True</b>: innocent until a violation turns up.`, {chg: 'is_valid'});
+  snap(19, `Start the inorder DFS: <b>dfs(${r ? r.val : 'None'})</b>.`);
+
+  function dfs(n, parent, side) {
+    const f = {id: n ? n.id : null, label: `dfs(${n ? n.val : 'None'})`, left: '', right: ''};
+    stack.push(f);
+    if (!n || is_valid === false) {
+      if (n) st[n.id] = 'skip';
+      snap(9, !n
+        ? (parent ? `<b>dfs(None)</b>: ${parent.val} has no ${side} child → <b>return</b>.` : `<b>dfs(None)</b>: the tree is empty → <b>return</b>.`)
+        : `<b>dfs(${n.val})</b>: is_valid is already <b>False</b> → return at once. ${n.val}'s subtree is never looked at.`,
+        {nullCall: !n && parent ? {parent: parent.id, side} : null});
+      stack.pop();
+      return;
+    }
+    f.left = 'run';
+    snap(11, `<b>dfs(${n.val})</b>: inorder goes <b>left first</b> → dfs(${n.left ? n.left.val : 'None'}).`);
+    dfs(n.left, n, 'left');
+    f.left = 'ok';
+    const bad = prev !== null && prev >= n.val;
+    const late = !is_valid;
+    seq.push({id: n.id, val: n.val, bad});
+    if (bad) {
+      is_valid = false; st[n.id] = 'bad';
+      snap(14, `Back at <b>${n.val}</b>. prev <b>${prev}</b> &gt;= ${n.val} → the inorder sequence stopped increasing. <b>is_valid = False</b>.`,
+        {cmp: {prev, val: n.val, bad}, chg: 'is_valid', newSeq: true});
+    } else {
+      st[n.id] = 'ok';
+      snap(13, prev === null
+        ? `Back at <b>${n.val}</b>. prev is None: ${n.val} is the first (smallest) value in inorder, nothing to compare.`
+        : `Back at <b>${n.val}</b>. prev ${prev} &lt; ${n.val} ✓, still strictly increasing.${late ? ' (is_valid is already False, but this frame was running before that, so it carries on.)' : ''}`,
+        {cmp: {prev, val: n.val, bad}, newSeq: true});
+    }
+    prev = n.val;
+    snap(16, `<b>prev = ${n.val}</b>.`, {chg: 'prev'});
+    f.right = 'run';
+    snap(17, `dfs(${n.val}): now the <b>right</b> subtree → dfs(${n.right ? n.right.val : 'None'}).`);
+    dfs(n.right, n, 'right');
+    f.right = 'ok';
+    stack.pop();
+  }
+  dfs(r, null, null);
+  nodes.forEach(n => { if (!st[n.id]) st[n.id] = 'skip'; });
+  snap(20, is_valid
+    ? `DFS finished. Inorder was strictly increasing → <b>return True</b>.`
+    : `DFS finished. A value didn't increase → <b>return False</b>.`, {final: true, ans: is_valid});
+  return out;
+}
+
+// ---------- Solution B: min/max bounds ----------
+function simulateB(r) {
+  const out = [], stack = [], st = {}, ranges = {}, rows = [];
+  const snap = (line, msg, ex = {}) => out.push({
+    line, msg, stack: stack.map(f => ({...f})), st: {...st}, ranges: {...ranges}, rows: rows.map(x => ({...x})), ...ex
+  });
+  snap(12, `Start: <b>valid(${r ? r.val : 'None'}, -inf, inf)</b>. The root may be any value.`);
+
+  function valid(n, lo, hi, parent, side) {
+    const f = {id: n ? n.id : null, label: `valid(${n ? n.val : 'None'}, ${fv(lo)}, ${fv(hi)})`, left: '', right: '', ret: null};
+    stack.push(f);
+    if (!n) {
+      f.ret = true;
+      snap(6, parent
+        ? `<b>valid(None)</b>: ${parent.val} has no ${side} child. An empty subtree is a valid BST → <b>return True</b>.`
+        : `<b>valid(None)</b>: empty tree → <b>return True</b>.`,
+        {nullCall: parent ? {parent: parent.id, side} : null});
+      stack.pop();
+      return true;
+    }
+    ranges[n.id] = [lo, hi];
+    const ok = n.val < hi && n.val > lo;
+    rows.push({id: n.id, val: n.val, lo, hi, ok});
+    if (!ok) {
+      st[n.id] = 'bad'; f.ret = false;
+      snap(8, `<b>${n.val}</b> must be in (${fv(lo)}, ${fv(hi)}), but ${n.val <= lo ? `${n.val} ≤ ${fv(lo)}` : `${n.val} ≥ ${fv(hi)}`} → <b>return False</b>.`,
+        {cmp: {val: n.val, lo, hi, ok}, curRange: n.id});
+      stack.pop();
+      return false;
+    }
+    st[n.id] = 'ok';
+    snap(7, `${fv(lo)} &lt; <b>${n.val}</b> &lt; ${fv(hi)} ✓, so ${n.val} fits its range.`, {cmp: {val: n.val, lo, hi, ok}, curRange: n.id});
+    f.left = 'run';
+    snap(10, `Left subtree must be in <b>(${fv(lo)}, ${n.val})</b>: call valid(${n.left ? n.left.val : 'None'}, ${fv(lo)}, ${n.val}).`);
+    const a = valid(n.left, lo, n.val, n, 'left');
+    f.left = a ? 'ok' : 'bad';
+    if (!a) {
+      f.ret = false;
+      snap(10, `Left subtree of ${n.val} returned <b>False</b>. <code>and</code> short-circuits, so the right subtree is skipped → <b>return False</b>.`);
+      stack.pop();
+      return false;
+    }
+    f.right = 'run';
+    snap(11, `Left subtree of ${n.val} is valid. Right subtree must be in <b>(${n.val}, ${fv(hi)})</b>: call valid(${n.right ? n.right.val : 'None'}, ${n.val}, ${fv(hi)}).`);
+    const b = valid(n.right, n.val, hi, n, 'right');
+    f.right = b ? 'ok' : 'bad'; f.ret = b;
+    snap(11, `Right subtree of ${n.val} returned <b>${py(b)}</b> → valid(${n.val}, …) <b>returns ${py(b)}</b>.`);
+    stack.pop();
+    return b;
+  }
+  const ans = valid(r, -Infinity, Infinity, null, null);
+  nodes.forEach(n => { if (!st[n.id]) st[n.id] = 'skip'; });
+  snap(12, ans
+    ? `Every node fit its range → <b>return True</b>.`
+    : `A node fell outside its range → <b>return False</b>.${nodes.some(n => !ranges[n.id]) ? ' Gray nodes were never checked.' : ''}`, {final: true, ans});
+  return out;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  let html = '';
+  if (!nodes.length) {
+    html = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8a29e" font-size="18">empty tree (root = None)</text>`;
+  } else {
+    const onStack = new Set(s.stack.filter(f => f.id !== null).map(f => f.id));
+    const top = s.stack[s.stack.length - 1];
+    const activeId = top && top.id !== null ? top.id : null;
+    nodes.forEach(n => [n.left, n.right].forEach(c => {
+      if (!c) return;
+      const on = onStack.has(n.id) && onStack.has(c.id);
+      html += `<line class="edge ${on ? 'on' : ''}" x1="${n.px}" y1="${n.py}" x2="${c.px}" y2="${c.py}"/>`;
+    }));
+    if (s.nullCall) {
+      const p = nodes[s.nullCall.parent];
+      const gx = p.px + (s.nullCall.side === 'left' ? -30 : 30), gy = p.py + Math.max(rowH, 60) * 0.55;
+      html += `<line class="edge nulledge" x1="${p.px}" y1="${p.py}" x2="${gx}" y2="${gy}"/>`;
+      html += `<g class="nullnode"><circle cx="${gx}" cy="${gy}" r="13"/><text x="${gx}" y="${gy}">∅</text></g>`;
+    }
+    nodes.forEach(n => {
+      let cls = s.st[n.id] || '';
+      if (n.id === activeId) cls = 'active';
+      else if (!cls && onStack.has(n.id)) cls = 'onstack';
+      if (s.final && cls === 'onstack') cls = '';
+      html += `<g class="node ${cls}"><circle cx="${n.px}" cy="${n.py}" r="22"/><text x="${n.px}" y="${n.py}">${n.val}</text></g>`;
+      if (MODE === 'B' && s.ranges[n.id]) {
+        const [lo, hi] = s.ranges[n.id];
+        html += `<text class="range ${s.st[n.id] === 'bad' ? 'bad' : ''} ${s.curRange === n.id ? 'cur' : ''}" x="${n.px}" y="${n.py + 38}">(${fv(lo)}, ${fv(hi)})</text>`;
+      }
+      if (MODE === 'A') {
+        const k = s.seq.findIndex(x => x.id === n.id);
+        if (k >= 0) html += `<g class="ord"><circle cx="${n.px + 20}" cy="${n.py - 19}" r="9"/><text x="${n.px + 20}" y="${n.py - 19}">${k + 1}</text></g>`;
+      }
+    });
+  }
+  document.getElementById('treeSvg').innerHTML = html;
+
+  // call stack
+  const mark = v => v === 'ok' ? '<span class="ok">✓</span>' : v === 'bad' ? '<span class="bad">✗</span>' : v === 'run' ? '<span class="run">…</span>' : '·';
+  document.getElementById('stack').innerHTML = s.stack.length
+    ? s.stack.map((f, k) => {
+        let right;
+        if (f.id === null) right = MODE === 'A' ? '→ return' : '→ True';
+        else if (f.ret !== null && f.ret !== undefined && MODE === 'B') right = `→ <span class="${f.ret ? 'ok' : 'bad'}">${py(f.ret)}</span>`;
+        else right = `left ${mark(f.left)} · right ${mark(f.right)}`;
+        return `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>${f.label}</span><span class="st">${right}</span></div>`;
+      }).join('')
+    : '<span class="empty">no active calls</span>';
+
+  // state panel
+  const stEl = document.getElementById('state');
+  if (MODE === 'A') {
+    const iv = s.is_valid;
+    let seqH = s.seq.map((x, k) => (k ? `<span class="lt ${x.bad ? 'bad' : ''}">${x.bad ? '≥' : '&lt;'}</span>` : '') +
+      `<span class="c ${x.bad ? 'bad' : ''} ${s.newSeq && k === s.seq.length - 1 ? 'new' : ''}">${x.val}</span>`).join('');
+    stEl.innerHTML = `<div class="vars">
+        <div class="var ${s.chg === 'prev' ? 'chg' : ''}"><div class="k">prev</div><div class="v">${s.prev === null ? 'None' : s.prev}</div></div>
+        <div class="var ${s.chg === 'is_valid' ? 'chg' : ''}"><div class="k">is_valid</div><div class="v ${iv ? 't' : 'f'}">${py(iv)}</div></div>
+      </div><div class="seqlbl">inorder sequence so far (must be strictly increasing)</div>
+      <div class="seq">${seqH || '<span class="empty">nothing visited yet</span>'}</div>`;
+    document.getElementById('cmp').innerHTML = s.cmp
+      ? `<div class="cmp">prev is not None and prev (${s.cmp.prev === null ? 'None' : s.cmp.prev}) &gt;= node.val (${s.cmp.val}) ? ${s.cmp.bad ? '<span class="no">True → violation</span>' : '<span class="yes">False → OK</span>'}</div>` : '';
+  } else {
+    stEl.innerHTML = s.rows.length
+      ? `<table class="rt"><tr><th>node</th><th>allowed range (left, right)</th><th>fits?</th></tr>` +
+        s.rows.map((x, k) => `<tr class="${k === s.rows.length - 1 && s.cmp ? 'cur' : ''}"><td>${x.val}</td><td>(${fv(x.lo)}, ${fv(x.hi)})</td><td class="${x.ok ? 'y' : 'n'}">${x.ok ? '✓' : '✗'}</td></tr>`).join('') + `</table>`
+      : '<span class="empty">rows appear as nodes are range-checked</span>';
+    document.getElementById('cmp').innerHTML = s.cmp
+      ? `<div class="cmp">node.val &lt; right and node.val &gt; left<br>${s.cmp.val} &lt; ${fv(s.cmp.hi)} and ${s.cmp.val} &gt; ${fv(s.cmp.lo)} → ${s.cmp.ok ? '<span class="yes">True → keep going</span>' : '<span class="no">False → return False</span>'}</div>` : '';
+  }
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer ${s.ans ? '' : 'f'}">return ${py(s.ans)}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function setMode(m) {
+  MODE = m;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  codeEl.innerHTML = CODES[m].map(l => `<div>${l}</div>`).join('');
+  document.getElementById('idea').innerHTML = IDEAS[m];
+  document.getElementById('codeTag').textContent = m === 'A' ? 'A: inorder + prev' : 'B: min/max bounds';
+  document.getElementById('treeNote').textContent = m === 'A' ? '(black badge = inorder visit order)' : '(text under a node = its allowed open range)';
+  document.getElementById('stateTitle').textContent = m === 'A' ? 'prev, is_valid & inorder sequence' : 'Range checks';
+  run();
+}
+function run() {
+  stop();
+  steps = MODE === 'A' ? simulateA(ROOT) : simulateB(ROOT);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let list;
+  try { list = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>[5,1,4,null,null,3,6]</code>.`;
+    return;
+  }
+  ROOT = buildTree(list);
+  layout(ROOT);
+  run();
+}
+
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+ROOT = buildTree(parse(document.getElementById('input').value));
+layout(ROOT);
+setMode(location.hash === '#B' ? 'B' : 'A');
+</script>
+</body>
+</html>
