@@ -15,7 +15,7 @@
   header{padding:18px 28px 6px}
   h1{margin:0;font-size:22px}
   header p{margin:4px 0 0;color:var(--muted);font-size:14px}
-  .tabs{display:flex;gap:8px;margin-top:10px}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .tab{font-size:13.5px;padding:7px 14px;border-radius:999px}
   .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .tab.bad{color:var(--red);border-color:#fda4af}
@@ -35,6 +35,7 @@
   .node circle{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
   .node text{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
   .node.onstack circle{fill:var(--blue-soft);stroke:var(--blue)}
+  .node.waiting circle{fill:#fff;stroke:var(--blue);stroke-dasharray:5 4}
   .node.done circle{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
   .node.done text{fill:#166534}
   .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
@@ -51,6 +52,7 @@
   .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
   .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
   .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-wait::before{background:#fff;border-color:var(--blue)!important;border-style:dashed!important}
   .lg-done::before{background:var(--green-soft);border-color:var(--green)!important}
   .lg-new::before{background:#fff;border-color:#94a3b8!important}
   .lg-lv::before{background:#fff;border-color:var(--violet)!important;border-style:dashed!important}
@@ -72,6 +74,7 @@
   .bottom{grid-column:1 / -1;display:grid;grid-template-columns:.6fr .7fr 1.2fr;gap:18px}
   .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
   .frame{font-family:Menlo,monospace;font-size:14px;padding:6px 10px;border-radius:6px;background:var(--blue-soft);border:1px solid #93c5fd;animation:pop .25s;display:flex;justify-content:space-between;gap:12px}
+  .frame.wait{background:#fff;border-style:dashed}
   .frame.top{border-color:var(--blue);font-weight:700}
   .frame.new{box-shadow:0 0 0 3px #bfdbfe}
   .frame .st{font-weight:500;color:#a8a29e;font-size:12px}
@@ -110,12 +113,13 @@
 </head>
 <body>
 <header>
-  <h1>145. Binary Tree Postorder Traversal — Iterative: reversed root → right → left, or single stack with last_visited</h1>
-  <p>Postorder is <b>left, right, root</b>: a parent must wait for both children. Either sidestep the wait (collect <b>root → right → left</b> and reverse), or handle it directly by <b>peeking</b> the stack and using <b>last_visited</b> to know when the right subtree is done.</p>
+  <h1>145. Binary Tree Postorder Traversal — Iterative: reversed root → right → left, single stack with last_visited, or (node, children_done) flags</h1>
+  <p>Postorder is <b>left, right, root</b>: a parent must wait for both children. Either sidestep the wait (collect <b>root → right → left</b> and reverse), or handle it directly by <b>peeking</b> the stack and using <b>last_visited</b> to know when the right subtree is done, or push each node <b>twice</b> with a <b>children_done</b> flag.</p>
   <div class="tabs">
     <button class="tab" data-m="A">Solution A · reversed root → right → left</button>
     <button class="tab" data-m="B">Solution B · single stack + last_visited</button>
     <button class="tab bad" data-m="C">✗ Broken C · B without last_visited (infinite loop)</button>
+    <button class="tab" data-m="D">Solution D · (node, children_done) flags</button>
   </div>
 </header>
 
@@ -137,7 +141,7 @@
   <div class="bottom">
     <div class="panel"><h2><code>stack</code> (top at the top)</h2><div class="stack" id="stack"></div></div>
     <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div></div>
-    <div class="panel"><h2><code>result</code></h2><div id="result"></div><div id="answer"></div></div>
+    <div class="panel"><h2><code id="resultTitle">result</code></h2><div id="result"></div><div id="answer"></div></div>
   </div>
 
   <div class="panel controls">
@@ -237,6 +241,29 @@ const CODES = {
     `                    `,
     `        <span class="kw">return</span> result`,
   ],
+  D: [
+    `<span class="kw">def</span> <span class="fn">postorder</span>(root):`,
+    `    <span class="kw">if</span> root <span class="kw">is</span> <span class="bool">None</span>:`,
+    `        <span class="kw">return</span> []`,
+    ``,
+    `    out = []`,
+    `    stack = [(root, <span class="bool">False</span>)]  <span class="cm"># (node, children_done)</span>`,
+    ``,
+    `    <span class="kw">while</span> stack:`,
+    `        node, children_done = stack.pop()`,
+    `        <span class="kw">if</span> children_done:`,
+    `            out.append(node.val)`,
+    `            <span class="kw">continue</span>`,
+    `        <span class="cm"># Re-push node marked done, then children on top of it.</span>`,
+    `        <span class="cm"># Stack is LIFO, so push right before left.</span>`,
+    `        stack.append((node, <span class="bool">True</span>))`,
+    `        <span class="kw">if</span> node.right:`,
+    `            stack.append((node.right, <span class="bool">False</span>))`,
+    `        <span class="kw">if</span> node.left:`,
+    `            stack.append((node.left, <span class="bool">False</span>))`,
+    ``,
+    `    <span class="kw">return</span> out`,
+  ],
 };
 
 const IDEAS = {
@@ -255,6 +282,12 @@ const IDEAS = {
       <b>So it always goes right again.</b> The right subtree is pushed, walked and appended again, the parent is peeked again, and the
       same <code>curr</code> + <code>stack</code> state comes back. From then on the loop repeats forever and <code>result</code> keeps growing.<br>
       <b>When does it work?</b> Only if no node has a right child (e.g. <code>[1]</code> or a left-only chain). The animation watches for a repeated <code>curr</code> + <code>stack</code> state, shows one repeated lap, then stops.`,
+  D: `<b>Every node is popped twice.</b> The first time (<code>False</code>) its children still need work, so it goes back on the stack
+      as <code>True</code> with its children on top. The second time (<code>True</code>) everything above it has been finished, so it's appended.<br>
+      <b>Why push right before left?</b> The stack is last-in, first-out: node goes in first, then right, then left, so they come out as
+      <b>left → right → node</b>, which is postorder.<br>
+      <b>Compared with B:</b> the flag stored in each entry replaces <code>last_visited</code>. It works like a recursive call remembering
+      where to resume. Moving the <code>(node, True)</code> push gives inorder or preorder too.`,
 };
 
 const CXS = {
@@ -270,6 +303,10 @@ const CXS = {
         <span class="cxw">Never terminates if any node has a right child: that parent is re-entered forever. Only a tree with no right children finishes, in O(n).</span></div>
       <div class="cxrow"><span class="cxk">Space</span><span class="cxv">∞</span>
         <span class="cxw">The stack stays bounded by the height h, but <code>result</code> gains the same values on every lap, so it grows until the program runs out of memory.</span></div>`,
+  D: `<div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">Each of the n nodes is pushed twice and popped twice (once with False, once with True) and appended once, all O(1).</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(h)</span>
+        <span class="cxw">The stack holds the current path as <code>True</code> entries plus at most one waiting right sibling per level, so about 2h entries (h = height): O(log n) for a balanced tree, O(n) for a skewed one. The returned <code>out</code> list adds O(n) output.</span></div>`,
 };
 
 const LEGENDS = {
@@ -279,6 +316,9 @@ const LEGENDS = {
       <span class="lg-stack">on the stack</span><span class="lg-done">visited (in result)</span><span class="lg-lv">last_visited</span>`,
   C: `<span class="lg-new">not reached yet</span><span class="lg-active">curr / peek_node</span>
       <span class="lg-stack">on the stack</span><span class="lg-done">appended (badge = times appended, red if &gt; 1)</span>`,
+  D: `<span class="lg-new">not reached yet</span><span class="lg-active">just popped (node)</span>
+      <span class="lg-wait">on the stack, False (children not pushed yet)</span><span class="lg-stack">on the stack, True (waiting for its children)</span>
+      <span class="lg-done">appended to out</span>`,
 };
 
 let MODE = 'A', ROOT = null, nodes = [], steps = [], idx = 0, timer = null, maxDepth = 0, rowH = 0;
@@ -507,6 +547,58 @@ function simulateC(root) {
   return out;
 }
 
+// ---------- Solution D: (node, children_done) flags ----------
+function simulateD(root) {
+  const res = [], out = [], order = {};
+  let stack = [], node = null, childrenDone = null;
+  const py = b => b ? 'True' : 'False';
+  const snap = (line, msg, extra = {}) => res.push({
+    line, msg, stack: stack.map(e => e[0].id), flags: stack.map(e => e[1]), result: [...out], order: {...order},
+    cur: node ? node.id : null, cd: childrenDone, ...extra
+  });
+
+  if (!root) {
+    snap(2, `<b>root is None</b> → the tree is empty.`);
+    snap(3, `Return <b>[]</b>.`, {final: true});
+    return res;
+  }
+  snap(2, `root = <b>${root.val}</b>, not None → keep going.`);
+  snap(5, `<b>out = []</b> — values get appended in postorder directly, no reversing needed.`);
+  stack.push([root, false]);
+  snap(6, `<b>stack = [(${root.val}, False)]</b> — False means its children haven't been handled yet.`, {pushed: [root.id]});
+
+  while (stack.length) {
+    [node, childrenDone] = stack.pop();
+    snap(9, `Pop the top: <b>node = ${node.val}, children_done = ${py(childrenDone)}</b>.`, {chg: true});
+    if (childrenDone) {
+      snap(10, `children_done is <b>True</b> → this is the second time we pop ${node.val}. Everything pushed above it is finished.`);
+      out.push(node.val); order[node.id] = out.length;
+      snap(11, `Append <b>${node.val}</b>. out = ${JSON.stringify(out)}.`, {appended: out.length - 1});
+      snap(12, `<b>continue</b> → skip the pushes and go back to the top of the loop.`);
+      continue;
+    }
+    snap(10, `children_done is <b>False</b> → first time we pop ${node.val}. Its children must come out before it, so don't append yet.`);
+    stack.push([node, true]);
+    snap(15, `Put ${node.val} back as <b>(${node.val}, True)</b>. Its children go on top, so it's popped again only after they are done.`, {pushed: [node.id]});
+    if (node.right) {
+      stack.push([node.right, false]);
+      snap(17, `Push the right child <b>(${node.right.val}, False)</b> first, so it sits under the left child.`, {pushed: [node.right.id]});
+    } else {
+      snap(16, `${node.val}.right is None → nothing to push.`, {nullFrom: node.id, nullSide: 'right'});
+    }
+    if (node.left) {
+      stack.push([node.left, false]);
+      snap(19, `Push the left child <b>(${node.left.val}, False)</b> on top, so it's popped <b>next</b>.`, {pushed: [node.left.id]});
+    } else {
+      snap(18, `${node.val}.left is None → nothing to push.`, {nullFrom: node.id, nullSide: 'left'});
+    }
+  }
+  node = null; childrenDone = null;
+  snap(8, `Stack is empty → loop ends.`);
+  snap(21, `Return <b>${JSON.stringify(out)}</b> — left → right → root.`, {final: true});
+  return res;
+}
+
 // ---------- rendering ----------
 function nullStub(s) {
   if (s.nullFrom == null) return '';
@@ -520,26 +612,29 @@ function renderTree(s) {
   if (!nodes.length)
     return `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8a29e" font-size="18">empty tree (root = None)</text>`;
   const n = nodes.length, onStack = new Set(s.stack), pushed = new Set(s.pushed || []);
+  const waiting = new Set(MODE === 'D' ? s.stack.filter((_, k) => !s.flags[k]) : []);
   let html = '';
   nodes.forEach(p => [p.left, p.right].forEach(c => {
     if (!c) return;
     const on = MODE === 'A'
       ? p.id === s.cur && onStack.has(c.id)
-      : onStack.has(p.id) && (onStack.has(c.id) || c.id === s.curr);
+      : onStack.has(p.id) && (onStack.has(c.id) || c.id === s.curr || (MODE === 'D' && c.id === s.cur && !s.order[c.id]));
     html += `<line class="edge ${on ? 'on' : ''}" x1="${p.px}" y1="${p.py}" x2="${c.px}" y2="${c.py}"/>`;
   }));
   html += nullStub(s);
   nodes.forEach(p => {
     let cls = '';
-    const isCur = MODE === 'A' ? p.id === s.cur : (p.id === s.curr || p.id === s.peek);
+    const isCur = MODE === 'A' || MODE === 'D' ? p.id === s.cur : (p.id === s.curr || p.id === s.peek);
     if (isCur && !s.final) cls = 'active';
     else if (MODE === 'A' && pushed.has(p.id)) cls = 'pushed';
+    else if (waiting.has(p.id)) cls = 'waiting';
     else if (s.order[p.id]) cls = 'done';
     else if (onStack.has(p.id)) cls = 'onstack';
     html += `<g class="node ${cls}"><circle cx="${p.px}" cy="${p.py}" r="22"/><text x="${p.px}" y="${p.py}">${p.val}</text></g>`;
     if (MODE !== 'A' && !s.final) {
       if (MODE === 'B' && p.id === s.lv) html += `<circle class="lvring" cx="${p.px}" cy="${p.py}" r="29"/>`;
       if (p.id === s.curr) html += `<text class="tag" x="${p.px}" y="${p.py - 34}">curr</text>`;
+      if (MODE === 'D' && p.id === s.cur) html += `<text class="tag" x="${p.px}" y="${p.py - 34}">node</text>`;
       if (p.id === s.peek) html += `<text class="tag" x="${p.px}" y="${p.py - 34}">peek</text>`;
     }
     const o = s.order[p.id];
@@ -547,8 +642,8 @@ function renderTree(s) {
       // C: badge = how many times this node has been appended.
       html += `<circle class="ordbg fin ${o > 1 ? 'dup' : ''}" cx="${p.px + 20}" cy="${p.py + 18}" r="9"/><text class="ord fin" x="${p.px + 20}" y="${p.py + 18}">${o > 1 ? o + '×' : o}</text>`;
     } else if (o) {
-      // A: badge = append order, flipped to final position at the end. B: badge = postorder position.
-      const fin = MODE === 'B' || s.final ? 'fin' : '';
+      // A: badge = append order, flipped to final position at the end. B, D: badge = postorder position.
+      const fin = MODE === 'B' || MODE === 'D' || s.final ? 'fin' : '';
       const shown = MODE === 'A' && s.final ? n - o + 1 : o;
       html += `<circle class="ordbg ${fin}" cx="${p.px + 20}" cy="${p.py + 18}" r="9"/><text class="ord ${fin}" x="${p.px + 20}" y="${p.py + 18}">${shown}</text>`;
     }
@@ -566,9 +661,9 @@ function render() {
 
   // stack
   const pushed = new Set(s.pushed || []);
-  const topLabel = MODE === 'A' ? '← popped next' : 'top';
+  const topLabel = MODE === 'A' || MODE === 'D' ? '← popped next' : 'top';
   document.getElementById('stack').innerHTML = s.stack.length
-    ? s.stack.map((id, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''} ${pushed.has(id) ? 'new' : ''}"><span>${nodes[id].val}</span>` +
+    ? s.stack.map((id, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''} ${pushed.has(id) ? 'new' : ''} ${MODE === 'D' && !s.flags[k] ? 'wait' : ''}"><span>${MODE === 'D' ? `(${nodes[id].val}, ${s.flags[k] ? 'True' : 'False'})` : nodes[id].val}</span>` +
         `<span class="st">${k === s.stack.length - 1 ? topLabel : ''}${pushed.has(id) ? ' (pushed)' : ''}</span></div>`).join('')
     : '<span class="empty">empty</span>';
 
@@ -576,6 +671,9 @@ function render() {
   const cell = (name, id, cls, changed) => `<span class="k">${name}</span><span class="v ${id == null ? 'none' : cls} ${changed ? 'chg' : ''}">${id == null ? 'None' : nodes[id].val}</span>`;
   document.getElementById('vars').innerHTML = MODE === 'A'
     ? cell('node', s.final ? null : s.cur, 'cur', s.chg)
+    : MODE === 'D'
+    ? cell('node', s.cur, 'cur', s.chg) +
+      `<span class="k">children_done</span><span class="v ${s.cd == null ? 'none' : ''} ${s.chg ? 'chg' : ''}">${s.cd == null ? '–' : s.cd ? 'True' : 'False'}</span>`
     : cell('curr', s.curr, 'cur', s.chg === 'curr') + cell('peek_node', s.peek, 'cur', s.chg === 'peek') +
       (MODE === 'B' ? cell('last_visited', s.lv, 'lv', s.chg === 'lv') : `<span class="k">last_visited</span><span class="v none" style="color:var(--red)">missing</span>`);
 
@@ -613,17 +711,19 @@ function setMode(m) {
   document.getElementById('cx').innerHTML = CXS[m];
   document.getElementById('legend').innerHTML = LEGENDS[m];
   document.getElementById('codeTag').textContent =
-    {A: 'A: reversed root → right → left', B: 'B: last_visited', C: 'C, broken: B without last_visited'}[m];
+    {A: 'A: reversed root → right → left', B: 'B: last_visited', C: 'C, broken: B without last_visited', D: 'D: (node, children_done)'}[m];
+  document.getElementById('resultTitle').textContent = m === 'D' ? 'out' : 'result';
   document.getElementById('treeNote').textContent = {
     A: '(green badge = when it was appended; solid badge at the end = its final postorder position)',
     B: '(green badge = position in the postorder result; dashed ring = last_visited)',
     C: '(badge = times the node was appended; red = appended more than once)',
+    D: '(green badge = position in the postorder result)',
   }[m];
   run();
 }
 function run() {
   stop();
-  steps = {A: simulateA, B: simulateB, C: simulateC}[MODE](ROOT);
+  steps = {A: simulateA, B: simulateB, C: simulateC, D: simulateD}[MODE](ROOT);
   document.getElementById('slider').max = steps.length - 1;
   go(0);
 }
