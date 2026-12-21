@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>94. Binary Tree Inorder Traversal — Iterative Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h2 .sub{text-transform:none;letter-spacing:0}
+  #treeSvg{width:100%;height:380px;display:block}
+  .edge{stroke:var(--gray);stroke-width:3}
+  .edge.on{stroke:var(--blue);stroke-width:5}
+  .edge.nulledge{stroke-dasharray:5 5;stroke-width:2;stroke:var(--red)}
+  .node circle{fill:#fff;stroke:#94a3b8;stroke-width:3;transition:all .3s}
+  .node text{font-size:18px;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+  .node.onstack circle{fill:var(--blue-soft);stroke:var(--blue)}
+  .node.done circle{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .node.done text{fill:#166534}
+  .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .tag{font:700 11px Menlo,monospace;text-anchor:middle;fill:#b45309}
+  .ord{font:700 11px Menlo,monospace;fill:#fff;text-anchor:middle;dominant-baseline:central}
+  .ordbg{fill:var(--green);stroke:var(--green);stroke-width:2}
+  .nullnode circle{fill:var(--red-soft);stroke:var(--red);stroke-width:2;stroke-dasharray:4 3}
+  .nullnode text{font-size:12px;fill:var(--red);text-anchor:middle;dominant-baseline:central}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-active::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-stack::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-done::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+  .lg-null::before{background:var(--red-soft);border-color:var(--red)!important;border-style:dashed!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.cm{color:#a8a29e}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:.6fr .6fr 1.3fr;gap:18px}
+  .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
+  .frame{font-family:Menlo,monospace;font-size:14px;padding:6px 10px;border-radius:6px;background:var(--blue-soft);border:1px solid #93c5fd;animation:pop .25s;display:flex;justify-content:space-between;gap:12px}
+  .frame.top{border-color:var(--blue);font-weight:700}
+  .frame.new{box-shadow:0 0 0 3px #bfdbfe}
+  .frame .st{font-weight:500;color:#a8a29e;font-size:12px}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font:14px Menlo,monospace;align-items:center}
+  .vars .k{color:var(--muted)}
+  .vars .v{padding:3px 10px;border-radius:6px;background:#faf8f4;border:1px solid var(--line);font-weight:700;justify-self:start;min-width:56px;text-align:center}
+  .vars .v.cur{background:var(--amber-soft);border-color:var(--amber)}
+  .vars .v.none{color:var(--red);font-weight:500;background:var(--red-soft);border-color:#fda4af}
+  .vars .v.chg{animation:pop .3s}
+  .phase{margin-top:10px;font-size:12.5px;color:var(--muted)}
+  .phase b{color:var(--ink)}
+  .rarr{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:56px}
+  .rc{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .rc .ix{font:11px Menlo,monospace;color:var(--muted)}
+  .rc .v{min-width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;font:700 16px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green)}
+  .rc.new .v{animation:pop .35s;box-shadow:0 0 0 4px #bbf7d0}
+  .order{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>94. Binary Tree Inorder Traversal — Iterative, stack of the left path</h1>
+  <p>Inorder is <b>left, node, right</b>. Slide <b>as far left as possible</b>, pushing every node on the way. When you fall off, <b>pop</b> the most recent node, <b>visit</b> it, then repeat the same thing on its <b>right</b> subtree.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Tree <span class="sub">(green badge = position in the inorder result)</span></h2>
+    <svg id="treeSvg"></svg>
+    <div class="legend">
+      <span class="lg-new">not reached yet</span>
+      <span class="lg-active">node (current pointer)</span>
+      <span class="lg-stack">on the stack, waiting to be visited</span>
+      <span class="lg-done">visited (in result)</span>
+      <span class="lg-null">node = None</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <b>Why a stack?</b> The recursive version is <code>dfs(left); visit; dfs(right)</code>. While you walk down the left side,
+      each ancestor is still waiting for its "visit" step. The stack holds exactly those waiting ancestors.<br>
+      <b>Why pop means "left is done":</b> a node is popped only after the inner loop hit <code>None</code> below it on the left,
+      and everything pushed after it has already been popped, so its whole left subtree has been visited.<br>
+      <b>Why no reversing or <code>last_visited</code>?</b> Unlike postorder, a node is visited <b>before</b> its right subtree,
+      so you can pop it immediately and just move <code>node</code> to <code>node.right</code>.
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = nodes. Each node is pushed once, popped once and appended once, all O(1). The nested <code>while</code> doesn't make it quadratic: the inner loop's pushes add up to n in total.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(h)</span>
+        <span class="cxw">h = tree height. The stack only holds the left path still waiting to be visited: O(log n) for a balanced tree, O(n) for a skewed one. The returned <code>result</code> adds O(n) output.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2><code>stack</code> (top at the top)</h2><div class="stack" id="stack"></div></div>
+    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div><div class="phase" id="phase"></div></div>
+    <div class="panel"><h2><code>result</code></h2><div id="result"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">root (level order):</label>
+    <input type="text" id="input" value="[1,2,3,4,5,null,6,null,null,7]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[1,null,2,3]">#1 (→ [1,3,2])</button>
+    <button class="preset" data-t="[1,2,3,4,5,null,8,null,null,6,7,9]">#2 (→ [4,2,6,5,7,1,3,9,8])</button>
+    <button class="preset" data-t="[]">#3 (→ [])</button>
+    <button class="preset" data-t="[1]">#4 (→ [1])</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">def</span> <span class="fn">inorder_traversal</span>(root: <span class="ty">TreeNode</span> | <span class="bool">None</span>) -> <span class="ty">list</span>[<span class="ty">int</span>]:`,
+  `    result: <span class="ty">list</span>[<span class="ty">int</span>] = []`,
+  `    stack: <span class="ty">list</span>[<span class="ty">TreeNode</span>] = []`,
+  `    node = root`,
+  ``,
+  `    <span class="kw">while</span> node <span class="kw">or</span> stack:`,
+  `        <span class="cm"># 1. Go as far left as possible, remembering the path</span>`,
+  `        <span class="kw">while</span> node:`,
+  `            stack.append(node)`,
+  `            node = node.left`,
+  ``,
+  `        <span class="cm"># 2. Nothing further left: visit the node on top of the stack</span>`,
+  `        node = stack.pop()`,
+  `        result.append(node.val)`,
+  ``,
+  `        <span class="cm"># 3. Then handle its right subtree (same procedure)</span>`,
+  `        node = node.right`,
+  ``,
+  `    <span class="kw">return</span> result`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let nodes = [], steps = [], idx = 0, timer = null, maxDepth = 0, rowH = 0;
+
+function parse(str) {
+  const arr = JSON.parse(str.trim().startsWith('[') ? str : '[' + str + ']');
+  if (!Array.isArray(arr) || arr.some(v => v !== null && !Number.isFinite(v))) throw new Error('expected a list of numbers / null');
+  return arr;
+}
+
+function buildTree(list) {
+  nodes = [];
+  if (!list.length || list[0] === null) return null;
+  const mk = v => { const n = {id: nodes.length, val: v, left: null, right: null}; nodes.push(n); return n; };
+  const r = mk(list[0]);
+  const q = [r]; let i = 1;
+  while (q.length && i < list.length) {
+    const n = q.shift();
+    if (i < list.length && list[i] !== null) { n.left = mk(list[i]); q.push(n.left); } i++;
+    if (i < list.length && list[i] !== null) { n.right = mk(list[i]); q.push(n.right); } i++;
+  }
+  return r;
+}
+
+const W = 640, H = 380, PADY = 40;
+function layout(r) {
+  let x = 0; maxDepth = 0;
+  (function walk(n, d) {
+    if (!n) return;
+    walk(n.left, d + 1);
+    n.x = x++; n.d = d; maxDepth = Math.max(maxDepth, d);
+    walk(n.right, d + 1);
+  })(r, 0);
+  const left = 50, right = W - 50;
+  const colW = x <= 1 ? 0 : (right - left) / (x - 1);
+  rowH = maxDepth === 0 ? 0 : (H - PADY - 40) / maxDepth;
+  nodes.forEach(n => {
+    n.px = x <= 1 ? (left + right) / 2 : left + n.x * colW;
+    n.py = maxDepth === 0 ? H / 2 : PADY + n.d * rowH;
+  });
+  document.getElementById('treeSvg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+// Mirrors the Python line-for-line; one snapshot per meaningful step.
+function simulate(root) {
+  const out = [], result = [], order = {};
+  let stack = [], node = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, stack: stack.map(n => n.id), result: [...result], order: {...order},
+    node: node ? node.id : null, ...extra
+  });
+
+  snap(2, `<b>result = []</b> — values get appended in inorder (left, node, right).`);
+  snap(3, `<b>stack = []</b> — will hold ancestors whose left side we're still exploring.`);
+  node = root;
+  snap(4, `<b>node = ${root ? root.val : 'None'}</b> — start at the root.`, {chg: true});
+
+  while (node || stack.length) {
+    snap(6, node
+      ? `node = <b>${node.val}</b> is not None → enter the loop.`
+      : `node is None but the stack has <b>${stack.length}</b> waiting node${stack.length > 1 ? 's' : ''} → enter the loop.`, {phase: 'outer'});
+    while (node) {
+      stack.push(node);
+      snap(9, `Push <b>${node.val}</b>. It has to wait until its left subtree is visited.`, {pushed: node.id, phase: 'left'});
+      const parent = node;
+      node = node.left;
+      snap(10, node
+        ? `Go left: <b>node = ${parent.val}.left = ${node.val}</b>.`
+        : `<b>${parent.val}.left is None</b> → node = None. Can't go further left, so the inner loop stops.`,
+        {chg: true, phase: 'left', nullFrom: node ? null : parent.id, nullSide: 'left'});
+    }
+    node = stack.pop();
+    snap(13, `Pop the top: <b>node = ${node.val}</b>. Its left subtree is fully done.`, {chg: true, phase: 'visit'});
+    result.push(node.val); order[node.id] = result.length;
+    snap(14, `Visit it: append <b>${node.val}</b>. result = ${JSON.stringify(result)}.`, {appended: result.length - 1, phase: 'visit'});
+    const parent = node;
+    node = node.right;
+    snap(17, node
+      ? `Now its right subtree: <b>node = ${parent.val}.right = ${node.val}</b>. Repeat the same procedure there.`
+      : `<b>${parent.val}.right is None</b> → node = None. Next loop pops the next waiting ancestor${stack.length ? ` (<b>${stack[stack.length - 1].val}</b>)` : ''}.`,
+      {chg: true, phase: 'right', nullFrom: node ? null : parent.id, nullSide: 'right'});
+  }
+  snap(6, `node is None and the stack is empty → loop ends.`);
+  snap(19, `Return <b>${JSON.stringify(result)}</b> — left → node → right.`, {final: true});
+  return out;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  const svg = document.getElementById('treeSvg');
+  let html = '';
+  if (!nodes.length) {
+    html = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#a8a29e" font-size="18">empty tree (root = None)</text>`;
+  } else {
+    const onStack = new Set(s.stack);
+    nodes.forEach(p => [p.left, p.right].forEach(c => {
+      if (!c) return;
+      const on = onStack.has(p.id) && (onStack.has(c.id) || c.id === s.node);
+      html += `<line class="edge ${on ? 'on' : ''}" x1="${p.px}" y1="${p.py}" x2="${c.px}" y2="${c.py}"/>`;
+    }));
+    if (s.nullFrom != null) {
+      const p = nodes[s.nullFrom], dx = s.nullSide === 'left' ? -30 : 30;
+      const gx = p.px + dx, gy = p.py + Math.max(rowH, 60) * 0.55;
+      html += `<line class="edge nulledge" x1="${p.px}" y1="${p.py}" x2="${gx}" y2="${gy}"/>`;
+      html += `<g class="nullnode"><circle cx="${gx}" cy="${gy}" r="12"/><text x="${gx}" y="${gy}">∅</text></g>`;
+    }
+    nodes.forEach(p => {
+      let cls = '';
+      if (!s.final && p.id === s.node) cls = 'active';
+      else if (s.order[p.id]) cls = 'done';
+      else if (onStack.has(p.id)) cls = 'onstack';
+      html += `<g class="node ${cls}"><circle cx="${p.px}" cy="${p.py}" r="22"/><text x="${p.px}" y="${p.py}">${p.val}</text></g>`;
+      if (!s.final && p.id === s.node) html += `<text class="tag" x="${p.px}" y="${p.py - 34}">node</text>`;
+      const o = s.order[p.id];
+      if (o) html += `<circle class="ordbg" cx="${p.px + 20}" cy="${p.py + 18}" r="9"/><text class="ord" x="${p.px + 20}" y="${p.py + 18}">${o}</text>`;
+    });
+  }
+  svg.innerHTML = html;
+
+  // stack
+  document.getElementById('stack').innerHTML = s.stack.length
+    ? s.stack.map((id, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''} ${s.pushed === id ? 'new' : ''}"><span>${nodes[id].val}</span>` +
+        `<span class="st">${k === s.stack.length - 1 ? 'popped next' : ''}${s.pushed === id ? ' (pushed)' : ''}</span></div>`).join('')
+    : '<span class="empty">empty</span>';
+
+  // variables
+  document.getElementById('vars').innerHTML = `<span class="k">node</span><span class="v ${s.node == null ? 'none' : 'cur'} ${s.chg ? 'chg' : ''}">${s.node == null ? 'None' : nodes[s.node].val}</span>`;
+  const PH = {left: '1 · going left', visit: '2 · visiting', right: '3 · moving to the right subtree', outer: 'loop check'};
+  document.getElementById('phase').innerHTML = s.phase ? `phase: <b>${PH[s.phase]}</b>` : '';
+
+  // result
+  document.getElementById('result').innerHTML = '<div class="rarr">' +
+    (s.result.map((x, i) => `<div class="rc ${s.appended === i ? 'new' : ''}"><span class="v">${x}</span><span class="ix">[${i}]</span></div>`).join('') ||
+      '<span class="empty">[]</span>') + '</div>' + `<div class="order">Order: left subtree → node → right subtree.</div>`;
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return ${JSON.stringify(s.result)}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let list;
+  try { list = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>[1,null,2,3]</code>.`;
+    return;
+  }
+  const root = buildTree(list);
+  layout(root);
+  steps = simulate(root);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
