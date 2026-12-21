@@ -18,6 +18,12 @@
   .tabs{display:flex;gap:8px;margin-top:10px}
   .tab{font-size:13.5px;padding:7px 14px;border-radius:999px}
   .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tab.bad{color:var(--red);border-color:#fda4af}
+  .tab.bad.on{background:var(--red);color:#fff;border-color:var(--red)}
+  .ordbg.dup{fill:var(--red);stroke:var(--red)}
+  .rc.dup .v{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  .answer.loop{background:var(--red-soft);border-color:var(--red);color:#9f1239}
+  .msg.loop{background:var(--red-soft);border-color:#fda4af}
   .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
@@ -93,6 +99,7 @@
   button:hover{background:#f3f0ea}
   button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
   button.tab.on:hover{background:var(--ink)}
+  button.tab.bad.on:hover{background:var(--red)}
   input[type=range]{flex:1;min-width:160px}
   input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:280px}
   select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
@@ -108,6 +115,7 @@
   <div class="tabs">
     <button class="tab" data-m="A">Solution A · reversed root → right → left</button>
     <button class="tab" data-m="B">Solution B · single stack + last_visited</button>
+    <button class="tab bad" data-m="C">✗ Broken C · B without last_visited (infinite loop)</button>
   </div>
 </header>
 
@@ -205,6 +213,30 @@ const CODES = {
     `                    `,
     `        <span class="kw">return</span> result`,
   ],
+  C: [
+    `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+    `    <span class="kw">def</span> <span class="fn">postorderTraversal</span>(self, root: <span class="ty">TreeNode</span> | <span class="bool">None</span>) -> <span class="ty">list</span>[<span class="ty">int</span>]:`,
+    `        result = []`,
+    `        stack = []`,
+    `        curr = root`,
+    `        `,
+    `        <span class="kw">while</span> curr <span class="kw">or</span> stack:`,
+    `            <span class="cm"># 1. Go as far left as possible</span>`,
+    `            <span class="kw">if</span> curr:`,
+    `                stack.append(curr)`,
+    `                curr = curr.left`,
+    `            <span class="kw">else</span>:`,
+    `                peek_node = stack[-1]`,
+    `                <span class="cm"># BUG: no last_visited, so we can't tell the right side is already done</span>`,
+    `                <span class="kw">if</span> peek_node.right:`,
+    `                    curr = peek_node.right`,
+    `                <span class="cm"># 3. Otherwise, visit the node</span>`,
+    `                <span class="kw">else</span>:`,
+    `                    result.append(peek_node.val)`,
+    `                    stack.pop()`,
+    `                    `,
+    `        <span class="kw">return</span> result`,
+  ],
 };
 
 const IDEAS = {
@@ -218,6 +250,11 @@ const IDEAS = {
       <b>The fix:</b> <code>last_visited</code> is the node you popped most recently. If it equals <code>peek_node.right</code>,
       you just finished the right subtree, so don't go there again: append the parent and pop it.<br>
       <b>Bonus:</b> unlike Solution A, the stack holds exactly the <b>path from the root</b> to the current node, and no reversing is needed.`,
+  C: `<b>What's missing:</b> this is Solution B with <code>last_visited</code> removed. A parent is peeked twice, once before going right
+      and once after its right subtree is done, and both times it looks identical: same node on top, same right child.<br>
+      <b>So it always goes right again.</b> The right subtree is pushed, walked and appended again, the parent is peeked again, and the
+      same <code>curr</code> + <code>stack</code> state comes back. From then on the loop repeats forever and <code>result</code> keeps growing.<br>
+      <b>When does it work?</b> Only if no node has a right child (e.g. <code>[1]</code> or a left-only chain). The animation watches for a repeated <code>curr</code> + <code>stack</code> state, shows one repeated lap, then stops.`,
 };
 
 const CXS = {
@@ -229,6 +266,10 @@ const CXS = {
         <span class="cxw">Each of the n nodes is pushed once and popped once, and peeked at most twice (once before going right, once before being visited), all O(1).</span></div>
       <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(h)</span>
         <span class="cxw">The stack only holds the current root-to-node path, so at most h nodes (h = height): O(log n) for a balanced tree, O(n) for a skewed one. The returned <code>result</code> list adds O(n) output.</span></div>`,
+  C: `<div class="cxrow"><span class="cxk">Time</span><span class="cxv">∞</span>
+        <span class="cxw">Never terminates if any node has a right child: that parent is re-entered forever. Only a tree with no right children finishes, in O(n).</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">∞</span>
+        <span class="cxw">The stack stays bounded by the height h, but <code>result</code> gains the same values on every lap, so it grows until the program runs out of memory.</span></div>`,
 };
 
 const LEGENDS = {
@@ -236,6 +277,8 @@ const LEGENDS = {
       <span class="lg-stack">on the stack, waiting</span><span class="lg-done">appended to result</span>`,
   B: `<span class="lg-new">not reached yet</span><span class="lg-active">curr / peek_node</span>
       <span class="lg-stack">on the stack</span><span class="lg-done">visited (in result)</span><span class="lg-lv">last_visited</span>`,
+  C: `<span class="lg-new">not reached yet</span><span class="lg-active">curr / peek_node</span>
+      <span class="lg-stack">on the stack</span><span class="lg-done">appended (badge = times appended, red if &gt; 1)</span>`,
 };
 
 let MODE = 'A', ROOT = null, nodes = [], steps = [], idx = 0, timer = null, maxDepth = 0, rowH = 0;
@@ -385,6 +428,85 @@ function simulateB(root) {
   return out;
 }
 
+// ---------- Broken C: no last_visited → infinite loop ----------
+function simulateC(root) {
+  const out = [], result = [], counts = {}, seen = new Map();
+  let stack = [], curr = null, peek = null;
+  const v = n => n ? `<b>${n.val}</b>` : '<b>None</b>';
+  const stateStr = () => `curr = ${curr ? curr.val : 'None'}, stack = [${stack.map(n => n.val).join(', ')}]`;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, stack: stack.map(n => n.id), result: result.map(r => ({...r})), order: {...counts},
+    curr: curr ? curr.id : null, peek: peek ? peek.id : null, ...extra
+  });
+
+  snap(3, `<b>result = []</b>.`);
+  snap(4, `<b>stack = []</b>.`);
+  curr = root;
+  snap(5, `<b>curr = ${root ? root.val : 'None'}</b> — start at the root. Note: <b>no last_visited</b> this time.`, {chg: 'curr'});
+
+  const CAP = 300;
+  while (curr || stack.length) {
+    // Same (curr, stack) at the top of the loop means everything after this repeats forever.
+    const key = (curr ? curr.id : '-') + '|' + stack.map(n => n.id).join(',');
+    const first = seen.get(key);
+    if (first && first.lap2) {
+      // Second repeat: we've now shown a full lap of duplicates, so stop here.
+      peek = null;
+      snap(7, `<b>Stuck!</b> Back at ${stateStr()} for the <b>third</b> time. Every lap appends ` +
+        `<b>${JSON.stringify(first.lap)}</b> again and returns here, so the function <b>never returns</b>.`,
+        {final: true, loop: true, loopFrom: first.step});
+      return out;
+    }
+    if (first) {
+      // First repeat: same (curr, stack) as before, and nothing else steers the loop.
+      first.lap = result.slice(first.resLen).map(r => r.val);
+      first.lap2 = true;
+      peek = null;
+      snap(7, `<b>Same state again:</b> ${stateStr()} matches <b>step ${first.step}</b>. Only <code>result</code> differs, ` +
+        `and it doesn't affect the loop, so everything from step ${first.step} is about to <b>repeat</b>. Watch the red duplicates.`,
+        {loop: true});
+    } else {
+      seen.set(key, {step: out.length + 1, resLen: result.length});
+    }
+    if (out.length > CAP) { snap(7, `Stopped after ${CAP} steps.`, {final: true, loop: true}); return out; }
+
+    if (curr) {
+      peek = null;
+      stack.push(curr);
+      snap(10, `curr = ${v(curr)} → push it.`, {pushed: [curr.id]});
+      const parent = curr;
+      curr = curr.left;
+      snap(11, curr
+        ? `Keep going left: <b>curr = ${parent.val}.left = ${curr.val}</b>.`
+        : `<b>${parent.val}.left is None</b> → curr = None.`,
+        {chg: 'curr', nullFrom: curr ? null : parent.id, nullSide: 'left'});
+    } else {
+      peek = stack[stack.length - 1];
+      snap(13, `curr is None → <b>peek_node = ${peek.val}</b>.`, {chg: 'peek'});
+      if (peek.right) {
+        const again = counts[peek.right.id];
+        snap(15, again
+          ? `${peek.val}.right = <b>${peek.right.val}</b> exists → go right. <b>But ${peek.right.val} was already appended!</b> Without last_visited there's no way to know that.`
+          : `${peek.val}.right = <b>${peek.right.val}</b> exists → go right.`, {warn: !!again});
+        curr = peek.right;
+        snap(16, `<b>curr = ${curr.val}</b>.${again ? ' The whole right subtree is about to be walked <b>again</b>.' : ''}`, {chg: 'curr', warn: !!again});
+      } else {
+        snap(15, `<b>${peek.val}.right is None</b> → visit it.`, {nullFrom: peek.id, nullSide: 'right'});
+        const dup = !!counts[peek.id];
+        counts[peek.id] = (counts[peek.id] || 0) + 1;
+        result.push({val: peek.val, dup});
+        snap(19, `Append <b>${peek.val}</b>${dup ? ` <b>again</b> (${counts[peek.id]}× now)` : ''}. result = ${JSON.stringify(result.map(r => r.val))}.`,
+          {appended: result.length - 1, warn: dup});
+        const was = stack.pop(); peek = null;
+        snap(20, `Pop ${was.val}. Nothing records that we just came back from it.`);
+      }
+    }
+  }
+  snap(7, `curr is None and the stack is empty → loop ends. This only happens when <b>no node has a right child</b>.`);
+  snap(22, `Return <b>${JSON.stringify(result.map(r => r.val))}</b>.`, {final: true});
+  return out;
+}
+
 // ---------- rendering ----------
 function nullStub(s) {
   if (s.nullFrom == null) return '';
@@ -415,13 +537,16 @@ function renderTree(s) {
     else if (s.order[p.id]) cls = 'done';
     else if (onStack.has(p.id)) cls = 'onstack';
     html += `<g class="node ${cls}"><circle cx="${p.px}" cy="${p.py}" r="22"/><text x="${p.px}" y="${p.py}">${p.val}</text></g>`;
-    if (MODE === 'B' && !s.final) {
-      if (p.id === s.lv) html += `<circle class="lvring" cx="${p.px}" cy="${p.py}" r="29"/>`;
+    if (MODE !== 'A' && !s.final) {
+      if (MODE === 'B' && p.id === s.lv) html += `<circle class="lvring" cx="${p.px}" cy="${p.py}" r="29"/>`;
       if (p.id === s.curr) html += `<text class="tag" x="${p.px}" y="${p.py - 34}">curr</text>`;
       if (p.id === s.peek) html += `<text class="tag" x="${p.px}" y="${p.py - 34}">peek</text>`;
     }
     const o = s.order[p.id];
-    if (o) {
+    if (o && MODE === 'C') {
+      // C: badge = how many times this node has been appended.
+      html += `<circle class="ordbg fin ${o > 1 ? 'dup' : ''}" cx="${p.px + 20}" cy="${p.py + 18}" r="9"/><text class="ord fin" x="${p.px + 20}" y="${p.py + 18}">${o > 1 ? o + '×' : o}</text>`;
+    } else if (o) {
       // A: badge = append order, flipped to final position at the end. B: badge = postorder position.
       const fin = MODE === 'B' || s.final ? 'fin' : '';
       const shown = MODE === 'A' && s.final ? n - o + 1 : o;
@@ -434,7 +559,9 @@ function renderTree(s) {
 function render() {
   const s = steps[idx];
   [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
-  document.getElementById('msg').innerHTML = s.msg;
+  const msgEl = document.getElementById('msg');
+  msgEl.innerHTML = s.msg;
+  msgEl.classList.toggle('loop', !!(s.loop || s.warn));
   document.getElementById('treeSvg').innerHTML = renderTree(s);
 
   // stack
@@ -449,7 +576,8 @@ function render() {
   const cell = (name, id, cls, changed) => `<span class="k">${name}</span><span class="v ${id == null ? 'none' : cls} ${changed ? 'chg' : ''}">${id == null ? 'None' : nodes[id].val}</span>`;
   document.getElementById('vars').innerHTML = MODE === 'A'
     ? cell('node', s.final ? null : s.cur, 'cur', s.chg)
-    : cell('curr', s.curr, 'cur', s.chg === 'curr') + cell('peek_node', s.peek, 'cur', s.chg === 'peek') + cell('last_visited', s.lv, 'lv', s.chg === 'lv');
+    : cell('curr', s.curr, 'cur', s.chg === 'curr') + cell('peek_node', s.peek, 'cur', s.chg === 'peek') +
+      (MODE === 'B' ? cell('last_visited', s.lv, 'lv', s.chg === 'lv') : `<span class="k">last_visited</span><span class="v none" style="color:var(--red)">missing</span>`);
 
   // result
   const rc = (x, i, cls) => `<div class="rc ${cls}"><span class="v">${x}</span><span class="ix">[${i}]</span></div>`;
@@ -461,11 +589,17 @@ function render() {
       rh += `<div class="rlabel" style="margin-top:10px">result[::-1] (left → right → root)</div><div class="rarr">` + s.rev.map((x, i) => rc(x, i, 'new')).join('') + '</div>';
     else if (!s.final)
       rh += `<div class="order">Reversed at the end with <code>result[::-1]</code>.</div>`;
+  } else if (MODE === 'C') {
+    rh = '<div class="rarr">' + (s.result.map((r, i) => rc(r.val, i, (r.dup ? 'dup ' : '') + (s.appended === i ? 'new' : ''))).join('') || '<span class="empty">[]</span>') + '</div>' +
+      `<div class="order">Red cells = a node appended more than once.</div>`;
   } else {
     rh = '<div class="rarr">' + (s.result.map((x, i) => rc(x, i, s.appended === i ? 'new' : '')).join('') || '<span class="empty">[]</span>') + '</div>';
   }
   document.getElementById('result').innerHTML = rh;
-  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return ${JSON.stringify(MODE === 'A' ? s.rev : s.result)}</div>` : '';
+  const ans = MODE === 'A' ? s.rev : MODE === 'C' && s.result ? s.result.map(r => r.val) : s.result;
+  document.getElementById('answer').innerHTML = !s.final ? ''
+    : s.loop ? `<div class="answer loop">∞ never returns: the loop repeats from step ${s.loopFrom} forever</div>`
+    : `<div class="answer">return ${JSON.stringify(ans)}</div>`;
 
   document.getElementById('slider').value = idx;
   document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
@@ -478,15 +612,18 @@ function setMode(m) {
   document.getElementById('idea').innerHTML = IDEAS[m];
   document.getElementById('cx').innerHTML = CXS[m];
   document.getElementById('legend').innerHTML = LEGENDS[m];
-  document.getElementById('codeTag').textContent = m === 'A' ? 'A: reversed root → right → left' : 'B: last_visited';
-  document.getElementById('treeNote').textContent = m === 'A'
-    ? '(green badge = when it was appended; solid badge at the end = its final postorder position)'
-    : '(green badge = position in the postorder result; dashed ring = last_visited)';
+  document.getElementById('codeTag').textContent =
+    {A: 'A: reversed root → right → left', B: 'B: last_visited', C: 'C, broken: B without last_visited'}[m];
+  document.getElementById('treeNote').textContent = {
+    A: '(green badge = when it was appended; solid badge at the end = its final postorder position)',
+    B: '(green badge = position in the postorder result; dashed ring = last_visited)',
+    C: '(badge = times the node was appended; red = appended more than once)',
+  }[m];
   run();
 }
 function run() {
   stop();
-  steps = MODE === 'A' ? simulateA(ROOT) : simulateB(ROOT);
+  steps = {A: simulateA, B: simulateB, C: simulateC}[MODE](ROOT);
   document.getElementById('slider').max = steps.length - 1;
   go(0);
 }
@@ -528,7 +665,7 @@ document.addEventListener('keydown', e => {
 });
 ROOT = buildTree(parse(document.getElementById('input').value));
 layout(ROOT);
-setMode(location.hash === '#B' ? 'B' : 'A');
+setMode(CODES[location.hash.slice(1)] ? location.hash.slice(1) : 'A');
 </script>
 </body>
 </html>
