@@ -61,6 +61,7 @@ const GROUPS = [
   {key: 'back',     name: 'Backtracking',            desc: 'choose, explore, un-choose',                  c: '#7c3aed', soft: '#ede9fe'},
   {key: 'ptr',      name: 'Two Pointers',            desc: 'fast & slow pointers, left/right pointers',   c: '#3b82f6', soft: '#dbeafe'},
   {key: 'window',   name: 'Sliding Window',          desc: 'grow right, shrink left',                     c: '#0f766e', soft: '#ccfbf1'},
+  {key: 'search',   name: 'Binary Search',           desc: 'halve the range each step',                   c: '#c026d3', soft: '#fae8ff'},
   {key: 'graph',    name: 'Graph & Grid',            desc: 'grid DFS, union-find',                        c: '#e11d48', soft: '#ffe4e6'},
   {key: 'heap',     name: 'Heap / Priority Queue',   desc: 'always take the smallest next',               c: '#f59e0b', soft: '#fef3c7'},
   {key: 'bits',     name: 'Bits & Math',             desc: 'binary arithmetic, bit shifts',               c: '#64748b', soft: '#f1f5f9'},
@@ -96,6 +97,8 @@ const PROBLEMS = [
   // Sliding Window
   {n: 76, title: 'Minimum Window Substring', slug: 'minimum-window-substring', g: 'window', tech: 'Sliding window with a need counter', tags: ['string', 'hash map']},
   {n: 424, title: 'Longest Repeating Character Replacement', slug: 'longest-repeating-character-replacement', g: 'window', tech: 'Sliding window with a count map', tags: ['string', 'hash map']},
+  // Binary Search
+  {n: 704, title: 'Binary Search', slug: 'binary-search', g: 'search', tech: 'halve the search range [left, right]', tags: ['binary search', 'sorted array']},
   // Graph & Grid
   {n: 207, title: 'Course Schedule', slug: 'course-schedule', g: 'graph', tech: "Kahn's topological sort (BFS on in-degrees)", tags: ['topological sort', 'BFS', 'cycle detection']},
   {n: 207, title: 'Course Schedule (DFS)', slug: 'course-schedule-dfs', g: 'graph', tech: 'DFS cycle detection (three-color state)', tags: ['DFS', 'cycle detection', 'memoization']},

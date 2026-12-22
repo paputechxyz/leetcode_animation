@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>704. Binary Search — Halving the Search Range Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  #svg{width:100%;height:auto;display:block}
+
+  .rowlabel{font:700 13px sans-serif;fill:var(--ink)}
+  .rowsub{font:500 11.5px Menlo,monospace;fill:var(--muted)}
+  .cell rect{fill:var(--blue-soft);stroke:var(--blue);stroke-width:2.5}
+  .cell text{font:700 16px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .cell.out rect{fill:#faf8f4;stroke:#e7e2d8}
+  .cell.out text{fill:#d6d3d1}
+  .cell.cut rect{fill:var(--red-soft);stroke:var(--red)}
+  .cell.cut text{fill:#9f1239}
+  .cell.mid rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .cell.found rect{fill:var(--green-soft);stroke:var(--green);stroke-width:4}
+  .cell.found text{fill:#166534}
+  .past{opacity:.6}
+  .ix{font:11px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .ptr{font:700 12px Menlo,monospace;text-anchor:middle}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-in::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-mid::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-cut::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-out::before{background:#faf8f4;border-color:#e7e2d8!important}
+  .lg-found::before{background:var(--green-soft);border-color:var(--green)!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.nu{color:#c2410c}.cm{color:#a8a29e;font-style:italic}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:44px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 84px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:.8fr 1.6fr;gap:18px}
+  .vars{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font:14px Menlo,monospace;align-items:center}
+  .vars .k{color:var(--muted)}
+  .vars .v{padding:3px 10px;border-radius:6px;background:#faf8f4;border:1px solid var(--line);font-weight:700;justify-self:start;min-width:56px;text-align:center}
+  .vars .v.chg{background:var(--amber-soft);border-color:var(--amber);animation:pop .3s}
+  .vars .v.none{color:#a8a29e;font-weight:500}
+  table{border-collapse:collapse;font:13px Menlo,monospace;width:100%}
+  th{font-weight:600;color:var(--muted);text-align:left}
+  th,td{padding:5px 8px;border-bottom:1px solid var(--line)}
+  tr.now td{background:var(--amber-soft)}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;animation:pop .4s}
+  .answer.yes{background:var(--green-soft);border:2px solid var(--green);color:#166534}
+  .answer.no{background:var(--red-soft);border:2px solid var(--red);color:#9f1239}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:320px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>704. Binary Search — halve the search range [left, right]</h1>
+  <p>The array is sorted, so one look at the <b>middle</b> value tells you which half can't contain the target. Throw that half away and repeat until you find the target or the range is empty.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>nums <span style="text-transform:none;letter-spacing:0">(one row per loop round; L = left, M = mid, R = right)</span></h2>
+    <svg id="svg"></svg>
+    <div class="legend">
+      <span class="lg-in">still possible</span>
+      <span class="lg-mid">nums[mid]</span>
+      <span class="lg-cut">ruled out this round</span>
+      <span class="lg-out">ruled out earlier</span>
+      <span class="lg-found">found</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b>The invariant:</b> if the target is in <code>nums</code>, its index is always inside <code>[left, right]</code>, both ends included.</p>
+      <p><b>Why <code>left &lt;= right</code>, not <code>&lt;</code>?</b> When <code>left == right</code> there is still one unchecked element. With <code>&lt;</code> the loop would stop before looking at it, so <code>[5], 5</code> would wrongly return -1.</p>
+      <p><b>Why <code>mid + 1</code> and <code>mid - 1</code>?</b> <code>nums[mid]</code> was just checked and isn't the target, so it can go too. With <code>left = mid</code>, a range of one or two elements could stop shrinking and loop forever.</p>
+      <p><b>Why <code>left + (right - left) // 2</code>?</b> It equals <code>(left + right) // 2</code>, but can't overflow in languages with fixed-size ints such as Java or C++. Python ints don't overflow, so here either form works.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(log n)</span>
+        <span class="cxw">n = len(nums). Each round does O(1) work and drops at least half of the range, so there are at most ⌊log₂ n⌋ + 1 rounds. Best case O(1), when the first mid is the target.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(1)</span>
+        <span class="cxw">Only three integers, <code>left</code>, <code>right</code> and <code>mid</code>. There is no recursion and no slicing of <code>nums</code>.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel"><h2>Variables</h2><div class="vars" id="vars"></div></div>
+    <div class="panel"><h2>Rounds so far</h2><div id="log"></div><div id="answer"></div></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1800">Slow</option>
+      <option value="1100" selected>Normal</option>
+      <option value="550">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint">nums, target:</label>
+    <input type="text" id="input" value="[-1,0,3,5,9,12,15,18,21], 12">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[-1,0,3,5,9,12], 9">#1 target 9 (→ 4)</button>
+    <button class="preset" data-t="[-1,0,3,5,9,12], 2">#2 target 2 (→ -1)</button>
+    <button class="preset" data-t="[-1,0,3,5,9,12,15,18,21], 12">right, then left (→ 5)</button>
+    <button class="preset" data-t="[5], 5">one element (→ 0)</button>
+    <button class="preset" data-t="[1,3,5,7,9,11,13,15], 20">too big (→ -1)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">def</span> <span class="fn">search</span>(nums: <span class="ty">list</span>[<span class="ty">int</span>], target: <span class="ty">int</span>) -&gt; <span class="ty">int</span>:`,
+  `    left, right = <span class="nu">0</span>, <span class="fn">len</span>(nums) - <span class="nu">1</span>`,
+  ``,
+  `    <span class="kw">while</span> left &lt;= right:`,
+  `        mid = left + (right - left) // <span class="nu">2</span>`,
+  `        <span class="kw">if</span> nums[mid] == target:`,
+  `            <span class="kw">return</span> mid`,
+  `        <span class="kw">elif</span> nums[mid] &lt; target:`,
+  `            left = mid + <span class="nu">1</span>`,
+  `        <span class="kw">else</span>:`,
+  `            right = mid - <span class="nu">1</span>`,
+  ``,
+  `    <span class="kw">return</span> -<span class="nu">1</span>`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let NUMS = [], TARGET = 0, steps = [], idx = 0, timer = null;
+
+function parse(str) {
+  const v = JSON.parse('[' + str + ']');
+  if (v.length !== 2 || !Array.isArray(v[0])) throw new Error('expected "[sorted numbers], target"');
+  const [nums, target] = v;
+  if (!nums.every(Number.isInteger) || !Number.isInteger(target)) throw new Error('all values must be integers');
+  if (nums.length > 16) throw new Error('at most 16 numbers (to fit on screen)');
+  if (nums.some((x, i) => i && nums[i - 1] > x)) throw new Error('nums must be sorted in ascending order, or binary search does not work');
+  return [nums, target];
+}
+
+// Mirrors the Python line by line. rounds = one entry per loop round, drawn as one row each.
+function simulate(nums, target) {
+  const out = [], rounds = [];
+  let left = null, right = null, mid = null;
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, left, right, mid, rounds: rounds.map(r => ({...r})), ...extra
+  });
+  const size = () => Math.max(0, right - left + 1);
+
+  left = 0; right = nums.length - 1;
+  snap(2, `<b>left = 0, right = ${right}</b>. The target could be anywhere, so the range is the whole array (${nums.length} element${nums.length === 1 ? '' : 's'}).`, {chg: ['left', 'right']});
+
+  while (left <= right) {
+    const row = {l: left, r: right, m: null, cut: null, found: false, res: ''};
+    rounds.push(row);
+    snap(4, `left = ${left} &lt;= right = ${right} → <b>${size()}</b> element${size() === 1 ? '' : 's'} left to check` + (size() === 1 ? `. Just one, but it still has to be looked at.` : `, so loop.`));
+    mid = left + Math.floor((right - left) / 2);
+    row.m = mid;
+    snap(5, `mid = ${left} + (${right} - ${left}) // 2 = <b>${mid}</b>, so nums[mid] = <b>${nums[mid]}</b>.`, {chg: ['mid']});
+    if (nums[mid] === target) {
+      row.res = '=='; row.found = true;
+      snap(6, `nums[${mid}] = ${nums[mid]} <b>== target</b>. Found it!`);
+      snap(7, `Return the index <b>${mid}</b>.`, {final: true, result: mid});
+      return out;
+    }
+    snap(6, `Is nums[${mid}] = ${nums[mid]} equal to ${target}? <b>No</b>.`);
+    if (nums[mid] < target) {
+      row.res = '<';
+      snap(8, `${nums[mid]} <b>&lt;</b> ${target}. The array is sorted, so everything at or before index ${mid} is too small.`);
+      row.cut = 'left';
+      left = mid + 1;
+      snap(9, `Drop the left half: <b>left = ${mid} + 1 = ${left}</b>. ${size()} element${size() === 1 ? '' : 's'} left.`, {chg: ['left']});
+    } else {
+      row.res = '>';
+      snap(8, `Is ${nums[mid]} &lt; ${target}? <b>No</b>, it's bigger. Everything at or after index ${mid} is too big.`);
+      row.cut = 'right';
+      right = mid - 1;
+      snap(11, `Drop the right half: <b>right = ${mid} - 1 = ${right}</b>. ${size()} element${size() === 1 ? '' : 's'} left.`, {chg: ['right']});
+    }
+  }
+  rounds.push({l: left, r: right, m: null, cut: null, found: false, res: '', empty: true});
+  snap(4, `left = ${left} &gt; right = ${right} → the range is <b>empty</b>, so the loop ends.`);
+  snap(13, `${target} is not in nums → return <b>-1</b>.`, {final: true, result: -1});
+  return out;
+}
+
+const W = 680, X0 = 100, AVAIL = 530, TOP = 26, ROW = 72, CH = 36;
+function renderRows(s) {
+  const n = NUMS.length;
+  if (!n) return `<text x="${W / 2}" y="${TOP + 30}" text-anchor="middle" fill="#a8a29e" font-size="18">empty array</text>`;
+  const cw = Math.min(56, AVAIL / n), x0 = X0 + (AVAIL - n * cw) / 2;
+  let html = NUMS.map((_, i) => `<text class="ix" x="${x0 + (i + .5) * cw}" y="16">${i}</text>`).join('');
+  const rows = s.rounds.length ? s.rounds : [{l: s.left, r: s.right, m: null, start: true}];
+  rows.forEach((r, k) => {
+    const y = TOP + k * ROW, last = k === rows.length - 1;
+    html += `<g class="${last ? '' : 'past'}"><text class="rowlabel" x="4" y="${y + 16}">${r.start ? 'start' : r.empty ? 'end' : 'round ' + (k + 1)}</text>` +
+      `<text class="rowsub" x="4" y="${y + 32}">${Math.max(0, r.r - r.l + 1)} left</text>`;
+    NUMS.forEach((x, i) => {
+      let c = '';
+      if (i < r.l || i > r.r) c = 'out';
+      else if (r.found && i === r.m) c = 'found';
+      else if ((r.cut === 'left' && i <= r.m) || (r.cut === 'right' && i >= r.m)) c = 'cut';
+      else if (i === r.m) c = 'mid';
+      const cx = x0 + (i + .5) * cw;
+      html += `<g class="cell ${c}"><rect x="${x0 + i * cw + 2}" y="${y}" width="${cw - 4}" height="${CH}" rx="7"/><text x="${cx}" y="${y + CH / 2}">${x}</text></g>`;
+    });
+    // pointers: this row's range at the start of the round; letters share a slot when indices coincide
+    const at = {};
+    [['L', r.l, '#1d4ed8'], ['M', r.m, '#b45309'], ['R', r.r, '#7c3aed']].forEach(([t, i, c]) => {
+      if (i !== null) (at[i] = at[i] || []).push(`<tspan fill="${c}">${t}</tspan>`);
+    });
+    for (const i in at) html += `<text class="ptr" x="${x0 + (+i + .5) * cw}" y="${y + CH + 16}">${at[i].join(' ')}</text>`;
+    html += '</g>';
+  });
+  return html;
+}
+
+function render() {
+  const s = steps[idx];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+  const svg = document.getElementById('svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${TOP + ROW * Math.max(1, steps[steps.length - 1].rounds.length)}`);
+  svg.innerHTML = renderRows(s);
+
+  const chg = s.chg || [];
+  const v = (name, val, on) => `<span class="k">${name}</span><span class="v ${val === null ? 'none' : ''} ${on ? 'chg' : ''}">${val === null ? '–' : val}</span>`;
+  document.getElementById('vars').innerHTML = v('target', TARGET) + v('left', s.left, chg.includes('left')) + v('mid', s.mid, chg.includes('mid')) +
+    v('right', s.right, chg.includes('right')) + v('nums[mid]', s.mid === null ? null : NUMS[s.mid], chg.includes('mid'));
+
+  const done = s.rounds.filter(r => !r.empty);
+  document.getElementById('log').innerHTML = done.length
+    ? `<table><tr><th>round</th><th>range</th><th>mid</th><th>nums[mid] vs target</th><th>result</th></tr>` + done.map((r, k) =>
+        `<tr class="${k === s.rounds.length - 1 && !s.final ? 'now' : ''}"><td>${k + 1}</td><td>[${r.l}, ${r.r}]</td><td>${r.m === null ? '…' : r.m}</td>` +
+        `<td>${r.res ? `${NUMS[r.m]} ${r.res.replace('<', '&lt;').replace('>', '&gt;')} ${TARGET}` : '…'}</td>` +
+        `<td>${r.found ? 'found' : r.cut === 'left' ? `left = ${r.m + 1}` : r.cut === 'right' ? `right = ${r.m - 1}` : '…'}</td></tr>`).join('') + '</table>'
+    : '<span class="empty">no rounds yet</span>';
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer ${s.result >= 0 ? 'yes' : 'no'}">return ${s.result}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  let nums, target;
+  try { [nums, target] = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${e.message}. Use the form <code>[-1,0,3,5,9,12], 9</code>.`;
+    return;
+  }
+  NUMS = nums; TARGET = target;
+  steps = simulate(nums, target);
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
