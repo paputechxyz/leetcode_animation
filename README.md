@@ -2,7 +2,7 @@
 
 Step-by-step animations of Python solutions to LeetCode problems. Watch the data structure change while the matching line of code lights up.
 
-There are 40 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
+There are 41 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
 
 ## Getting started
 
@@ -81,6 +81,7 @@ Some problems have more than one solution. [98](validate-binary-search-tree.html
 | # | Problem | Technique |
 |---|---|---|
 | 76 | [Minimum Window Substring](minimum-window-substring.html) | Sliding window with a need counter |
+| 219 | [Contains Duplicate II](contains-duplicate-ii.html) | Sliding window with a set |
 | 424 | [Longest Repeating Character Replacement](longest-repeating-character-replacement.html) | Sliding window with a count map |
 
 ### Binary Search

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>219. Contains Duplicate II — Sliding Window Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h2 code{text-transform:none}
+  #svg{width:100%;height:220px;display:block}
+
+  .cell rect{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .25s}
+  .cell text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .cell.done rect{fill:var(--gray-soft);stroke:var(--gray)}
+  .cell.done text{fill:#94a3b8}
+  .cell.inset rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .cell.cur rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4.5}
+  .cell.leaving rect{fill:var(--red-soft);stroke:var(--red);stroke-dasharray:4 3}
+  .cell.leaving text{fill:#9f1239}
+  .cell.match rect{fill:var(--green-soft);stroke:var(--green);stroke-width:4.5}
+  .cell.match text{fill:#166534}
+  .ix{font:11px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .win{fill:none;stroke:var(--purple);stroke-width:3}
+  .tag text{font:700 11.5px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#fff}
+  .span{fill:none;stroke-width:2.5}
+  .span.ok{stroke:var(--green)} .span.bad{stroke:var(--red)} .span.far{stroke:#94a3b8;stroke-dasharray:5 4}
+  .spanlabel{font:700 13px Menlo,monospace;text-anchor:middle}
+  .spanlabel.ok{fill:var(--green)} .spanlabel.bad{fill:var(--red)} .spanlabel.far{fill:#78716c}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+  .lg-cur::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-set::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-leave::before{background:var(--red-soft);border-color:var(--red)!important}
+  .lg-done::before{background:var(--gray-soft);border-color:var(--gray)!important}
+  .lg-match::before{background:var(--green-soft);border-color:var(--green)!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.nu{color:#c2410c}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:66px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:48px 112px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed;white-space:nowrap}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .bottom{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1.15fr;gap:18px}
+  .vars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .var{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4}
+  .var .k{font:12px Menlo,monospace;color:var(--muted)}
+  .var .v{font:700 22px Menlo,monospace}
+  .var.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .setbox{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px;min-height:58px;padding:8px 12px;border:2px solid var(--purple);border-radius:12px;font:700 16px Menlo,monospace}
+  .setbox .lbl{color:var(--purple);margin-right:4px}
+  .chip{min-width:38px;height:36px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--blue-soft);border:2px solid var(--blue)}
+  .chip.new{animation:pop .35s;box-shadow:0 0 0 4px #bfdbfe}
+  .chip.hit{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .chip.gone{background:var(--red-soft);border:2px dashed var(--red);color:#9f1239;text-decoration:line-through}
+  .check{margin-top:10px;font:13.5px Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;line-height:1.6}
+  .check .g{color:var(--green);font-weight:700} .check .r{color:var(--red);font-weight:700} .check .n{color:#78716c;font-weight:700}
+  table.hist{border-collapse:collapse;font:12.5px Menlo,monospace;width:100%}
+  table.hist th{font:600 11px sans-serif;letter-spacing:.03em;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  table.hist td{padding:3px 6px;border-bottom:1px solid #f1ede5}
+  table.hist tr.cur td{background:var(--amber-soft)}
+  table.hist .yes{color:var(--green);font-weight:700}
+  table.hist .ev{color:var(--red)}
+  .empty{color:var(--muted);font-style:italic;font-size:14px;font-weight:400}
+  .answer{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s}
+  .answer.no{background:var(--gray-soft);border-color:#94a3b8;color:#475569}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:240px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>219. Contains Duplicate II — Sliding window with a set</h1>
+  <p>Keep a set of only the <b>last k values</b>. If the current number is already in the set, its twin is at most k positions back, so the answer is True.</p>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>Array &amp; window <span style="text-transform:none;letter-spacing:0">(purple outline = the values stored in <code>w</code>)</span></h2>
+    <svg id="svg"></svg>
+    <div class="legend">
+      <span class="lg-new">not reached yet</span>
+      <span class="lg-cur">current: nums[r]</span>
+      <span class="lg-set">in the set w</span>
+      <span class="lg-leave">being removed (too far back)</span>
+      <span class="lg-done">out of the window</span>
+      <span class="lg-match">duplicate within k</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b>The set does the distance check.</b> When <code>nums[r] in w</code> runs, <code>w</code> holds exactly the values at indices <code>l..r−1</code>, all at most k away from r. So being in the set already means "close enough", and no indices need to be compared.</p>
+      <p><b>Remove first, then check.</b> If the value at distance k + 1 were still in <code>w</code> during the check, it could cause a wrong True.</p>
+      <p><b>Why <code>if</code> is enough (no <code>while</code>):</b> r moves by 1 each time, so at most one value goes out of range per step.</p>
+      <p><b>Why <code>remove</code> is safe:</b> the values in <code>w</code> are all different, because a repeat would have returned True. Removing <code>nums[l]</code> can't delete another index's copy.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = len(nums). Each value is added once and removed at most once, and each set operation is O(1) on average. Best case O(1): the first two values match (k ≥ 1).</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(min(n, k))</span>
+        <span class="cxw">The set never holds more than k + 1 values, and never more than n.</span></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel">
+      <h2>Variables &amp; set <code>w</code></h2>
+      <div class="vars" id="vars"></div>
+      <div class="setbox" id="set"></div>
+      <div id="check"></div>
+    </div>
+    <div class="panel">
+      <h2>Each value of <code>r</code></h2>
+      <div id="hist"></div>
+      <div id="answer"></div>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed">
+      <option value="1800">Slow</option>
+      <option value="1100" selected>Normal</option>
+      <option value="550">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint" for="input">nums, k:</label>
+    <input type="text" id="input" value="[1,2,3,1,4,2,4], 2">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[1,2,3,1], 3">#1 [1,2,3,1], 3 (→ True)</button>
+    <button class="preset" data-t="[1,0,1,1], 1">#2 [1,0,1,1], 1 (→ True)</button>
+    <button class="preset" data-t="[1,2,3,1,2,3], 2">#3 [1,2,3,1,2,3], 2 (→ False)</button>
+    <button class="preset" data-t="[5,5], 0">k = 0: [5,5], 0 (→ False)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">containsNearbyDuplicate</span>(self, nums: <span class="ty">list</span>[<span class="ty">int</span>], k: <span class="ty">int</span>) -> <span class="ty">bool</span>:`,
+  `        w = <span class="fn">set</span>()`,
+  `        l = <span class="nu">0</span>`,
+  ``,
+  `        <span class="kw">for</span> r <span class="kw">in</span> <span class="fn">range</span>(<span class="fn">len</span>(nums)):`,
+  `            <span class="kw">if</span> r - l &gt; k:`,
+  `                w.<span class="fn">remove</span>(nums[l])`,
+  `                l += <span class="nu">1</span>`,
+  ``,
+  `            <span class="kw">if</span> nums[r] <span class="kw">in</span> w:`,
+  `                <span class="kw">return</span> <span class="bool">True</span>`,
+  ``,
+  `            w.<span class="fn">add</span>(nums[r])`,
+  ``,
+  `        <span class="kw">return</span> <span class="bool">False</span>`,
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+let NUMS = [], K = 0, steps = [], idx = 0, timer = null;
+const show = a => a.length ? `{${a.join(', ')}}` : 'set()';
+
+function simulate(nums, k) {
+  const out = [], w = new Set(), hist = [];
+  let l = 0, r = null, lo = 0, hi = -1; // indices lo..hi are the ones stored in w
+  const snap = (line, msg, ex = {}) => out.push({
+    line, msg, l, r, lo, hi, w: [...w], hist: hist.map(h => ({...h})), ...ex
+  });
+
+  snap(3, `<b>w = set()</b> will hold the values in the window: at most the last k = ${k} values before the current one.`, {chg: ['w']});
+  snap(4, `<b>l = 0</b>: the left edge of the window, the oldest index still in <code>w</code>.`, {chg: ['l']});
+
+  for (r = 0; r < nums.length; r++) {
+    const v = nums[r];
+    const row = {r, v, ev: null, win: null, hit: null};
+    hist.push(row);
+    snap(6, `<b>r = ${r}</b>: look at nums[${r}] = <b>${v}</b>.`, {chg: ['r']});
+
+    const d = r - l;
+    if (d > k) {
+      snap(7, `r − l = ${r} − ${l} = <b>${d}</b> &gt; k = ${k} → index ${l} is too far back. Remove it before checking.`, {dist: {d, over: true}, leaving: l});
+      const old = nums[l];
+      w.delete(old); lo = l + 1;
+      row.ev = old;
+      snap(8, `<b>w.remove(${old})</b>: the value at index ${l} leaves the set.`, {chg: ['w'], leaving: l, gone: old});
+      l += 1;
+      snap(9, `<b>l = ${l}</b>. Everything left in <code>w</code> is within ${k} of r.`, {chg: ['l']});
+    } else {
+      snap(7, `r − l = ${r} − ${l} = <b>${d}</b>, not more than k = ${k} → nothing to remove.`, {dist: {d, over: false}});
+    }
+
+    row.win = show([...w]);
+    if (w.has(v)) {
+      const j = nums.lastIndexOf(v, r - 1);
+      row.hit = true;
+      snap(11, `Is <b>${v}</b> in ${show([...w])}? <b>Yes!</b> The other ${v} is at index ${j}, and ${r} − ${j} = <b>${r - j}</b> ≤ k = ${k}.`, {look: {v, yes: true}, pair: {j, ok: true}});
+      snap(12, `<b>return True</b>: nums[${j}] == nums[${r}] == ${v}, and they are ${r - j} apart. The loop stops here${r < nums.length - 1 ? ', so later values are never read' : ''}.`, {pair: {j, ok: true}, final: true, ans: true});
+      return out;
+    }
+    row.hit = false;
+    const j = r > 0 ? nums.lastIndexOf(v, r - 1) : -1;
+    snap(11, `Is <b>${v}</b> in ${show([...w])}? <b>No.</b>` + (j >= 0
+      ? ` There was a ${v} at index ${j}, but it's ${r - j} away (more than k = ${k}), so it has already been removed.`
+      : ` No ${v} nearby.`), {look: {v, yes: false}, pair: j >= 0 ? {j, ok: false} : null});
+
+    w.add(v); hi = r;
+    snap(14, `<b>w.add(${v})</b> → w = ${show([...w])}. Later values can now match it.`, {chg: ['w'], added: v});
+  }
+  r = null;
+  snap(16, `The loop finished without a match, so no two equal values are within ${k} of each other → <b>return False</b>.`, {final: true, ans: false});
+  return out;
+}
+
+const W = 680, H = 220, Y = 84, CH = 52;
+let xs = [], cw = 0;
+function layout() {
+  const n = NUMS.length;
+  cw = Math.min(64, (W - 40) / n);
+  const x0 = (W - cw * n) / 2 + cw / 2;
+  xs = NUMS.map((_, i) => x0 + i * cw);
+  document.getElementById('svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function bracket(a, b, cls, label) {
+  const y0 = Y + CH / 2 + 26, y1 = y0 + 24, mid = Math.max(110, Math.min(W - 110, (xs[a] + xs[b]) / 2));
+  return `<path class="span ${cls}" d="M ${xs[a]} ${y0} V ${y1} H ${xs[b]} V ${y0}"/>` +
+    `<text class="spanlabel ${cls}" x="${mid}" y="${y1 + 20}">${label}</text>`;
+}
+
+function render() {
+  const s = steps[idx], n = NUMS.length, cwid = cw - 10;
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  document.getElementById('msg').innerHTML = s.msg;
+
+  let h = '';
+  const matched = s.pair && s.pair.ok ? [s.pair.j, s.r] : [];
+  for (let i = 0; i < n; i++) {
+    let cls = '';
+    if (matched.includes(i)) cls = 'match';
+    else if (s.leaving === i) cls = 'leaving';
+    else if (s.r === i) cls = 'cur';
+    else if (s.final && !s.ans) cls = 'done';
+    else if (i >= s.lo && i <= s.hi) cls = 'inset';
+    else if (i < s.lo) cls = 'done';
+    const len = String(NUMS[i]).length, fs = Math.max(4, Math.min(20, (cwid - 6) / (len * 0.62)));
+    h += `<g class="cell ${cls}"><rect x="${xs[i] - cwid / 2}" y="${Y - CH / 2}" width="${cwid}" height="${CH}" rx="8"/><text x="${xs[i]}" y="${Y}" style="font-size:${fs}px">${NUMS[i]}</text></g>`;
+    h += `<text class="ix" x="${xs[i]}" y="${Y + CH / 2 + 19}">${i}</text>`;
+  }
+  if (s.hi >= s.lo) {
+    const x1 = xs[s.lo] - cwid / 2 - 4, x2 = xs[s.hi] + cwid / 2 + 4;
+    h += `<rect class="win" x="${x1}" y="${Y - CH / 2 - 6}" width="${x2 - x1}" height="${CH + 12}" rx="12"/>`;
+  }
+  const tag = (x, label, col) => {
+    const tw = label.length * 7 + 14, y = Y - CH / 2 - 28;
+    return `<g class="tag"><rect x="${x - tw / 2}" y="${y - 10}" width="${tw}" height="20" rx="10" fill="${col}"/><path d="M ${x - 5} ${y + 9} h 10 l -5 7 z" fill="${col}"/><text x="${x}" y="${y}">${label}</text></g>`;
+  };
+  if (!(s.final && !s.ans) && idx > 0) {
+    if (s.r === s.l) h += tag(xs[s.l], 'l = r', '#7c3aed');
+    else {
+      h += tag(xs[s.l], 'l', '#7c3aed');
+      if (s.r !== null) h += tag(xs[s.r], 'r', '#d97706');
+    }
+  }
+  if (s.pair) {
+    const d = s.r - s.pair.j;
+    h += bracket(s.pair.j, s.r, s.pair.ok ? 'ok' : 'far', s.pair.ok ? `${d} apart ≤ k = ${K} ✓` : `${d} apart > k = ${K}: too far`);
+  } else if (s.dist && s.dist.over) {
+    h += bracket(s.l, s.r, 'bad', `r − l = ${s.dist.d} > k = ${K}`);
+  }
+  document.getElementById('svg').innerHTML = h;
+
+  // variables
+  const chg = new Set(s.chg || []);
+  const vv = (k, v) => `<div class="var ${chg.has(k) ? 'chg' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+  const none = s.r === null;
+  document.getElementById('vars').innerHTML = vv('l', s.line === 3 ? '—' : s.l) + vv('r', none ? '—' : s.r) + vv('nums[r]', none ? '—' : NUMS[s.r]) + vv('k', K);
+
+  // set
+  let chips = s.w.map(v => `<span class="chip ${s.added === v ? 'new' : ''} ${s.pair && s.pair.ok && v === NUMS[s.r] ? 'hit' : ''}">${v}</span>`).join('');
+  if (s.gone !== undefined) chips = `<span class="chip gone">${s.gone}</span>` + chips;
+  document.getElementById('set').innerHTML = `<span class="lbl">w =</span>` + (chips || '<span class="empty">set() (empty)</span>');
+
+  let c = '';
+  if (s.dist) c = `r − l &gt; k<br>${s.r} − ${s.l} = ${s.dist.d} &gt; ${K} → ${s.dist.over ? '<span class="r">True → remove nums[l]</span>' : '<span class="n">False → keep all</span>'}`;
+  if (s.look) c = `nums[r] in w<br>${s.look.v} in ${show(s.w)} → ${s.look.yes ? '<span class="g">True → return True</span>' : '<span class="n">False → keep going</span>'}`;
+  document.getElementById('check').innerHTML = c ? `<div class="check">${c}</div>` : '';
+
+  // history
+  document.getElementById('hist').innerHTML = s.hist.length
+    ? `<table class="hist"><tr><th>r</th><th>nums[r]</th><th>removed</th><th>w when checked</th><th>in w?</th></tr>` +
+      s.hist.map((q, j) => `<tr class="${j === s.hist.length - 1 && !(s.final && !s.ans) ? 'cur' : ''}"><td>${q.r}</td><td>${q.v}</td><td class="${q.ev !== null ? 'ev' : ''}">${q.ev !== null ? q.ev : q.win === null ? '' : '—'}</td><td>${q.win === null ? '…' : q.win}</td><td class="${q.hit ? 'yes' : ''}">${q.hit === null ? '' : q.hit ? 'yes ✓' : 'no'}</td></tr>`).join('') + `</table>`
+    : '<span class="empty">rows appear as r moves</span>';
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer ${s.ans ? '' : 'no'}">return ${s.ans ? 'True' : 'False'}</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function parse(str) {
+  const m = str.match(/^\s*(\[[^\]]*\])\s*,\s*(\d+)\s*$/);
+  if (!m) throw new Error('expected a list, then k');
+  const a = JSON.parse(m[1]);
+  if (!a.length || a.length > 14) throw new Error('nums needs 1 to 14 values');
+  if (a.some(v => !Number.isSafeInteger(v))) throw new Error('nums must be whole numbers');
+  return [a, +m[2]];
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  document.getElementById('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +document.getElementById('speed').value);
+}
+function load() {
+  stop();
+  try { [NUMS, K] = parse(document.getElementById('input').value); }
+  catch (e) {
+    document.getElementById('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input.</b> Use <code>[1,2,3,1], 3</code> (1–14 whole numbers, then k ≥ 0).`;
+    return;
+  }
+  steps = simulate(NUMS, K);
+  layout();
+  document.getElementById('slider').max = steps.length - 1;
+  go(0);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('reset').onclick = () => { stop(); go(0); };
+document.getElementById('play').onclick = () => timer ? stop() : play();
+document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
+document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
+document.getElementById('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
