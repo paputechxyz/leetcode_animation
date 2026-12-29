@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discord-style Chat on Elixir / Phoenix — System Design</title>
+<style>
+.viz-root{
+  color-scheme:light;
+  --page:#f4f3ef; --surface-1:#fcfcfb; --surface-2:#f0efec; --border:#e0dfda;
+  --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#7a7974;
+  --grid:#e6e5e0; --axis:#b9b8b2;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6;
+  --elixir:#6250d6; --code-bg:#f0efec;
+}
+@media (prefers-color-scheme:dark){
+  :root:where(:not([data-theme="light"])) .viz-root{
+    color-scheme:dark;
+    --page:#111110; --surface-1:#1a1a19; --surface-2:#242422; --border:#33332f;
+    --text-primary:#f0efec; --text-secondary:#c3c2b7; --text-muted:#8f8e86;
+    --grid:#2c2c29; --axis:#55554f;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9;
+    --elixir:#9085e9; --code-bg:#242422;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;padding:40px 24px 80px}
+.wrap{max-width:1120px;margin:0 auto}
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:15px;margin:0 0 8px}
+.sub{color:var(--text-secondary);margin:0 0 28px;max-width:780px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:22px 24px;margin-bottom:22px}
+.card .lede{color:var(--text-secondary);margin:0 0 16px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.kpi .v{font-size:28px;font-weight:650;letter-spacing:-.02em}
+.kpi .l{color:var(--text-secondary);font-size:13px}
+.kpi .n{color:var(--text-muted);font-size:12px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid2 .card{margin-bottom:0;min-width:0}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border);margin-left:6px;vertical-align:2px}
+svg text{font-family:inherit}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--text-secondary);margin:4px 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 16px rgba(0,0,0,.12);opacity:0;transition:opacity .08s;white-space:nowrap;z-index:5;color:var(--text-primary)}
+.tip .h{font-weight:600;margin-bottom:3px}
+.tip .r{display:flex;align-items:center;gap:6px;color:var(--text-secondary)}
+.tip .r b{color:var(--text-primary);margin-left:auto;padding-left:12px;font-weight:600}
+.tip i{width:8px;height:8px;border-radius:2px;display:inline-block}
+details{margin-top:10px;font-size:13px}
+summary{cursor:pointer;color:var(--text-secondary)}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--text-secondary);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+pre{background:var(--code-bg);border-radius:8px;padding:14px 16px;overflow:auto;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+ol.steps{margin:0;padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--border);font-size:14px}
+ol.steps li:last-child{border-bottom:0}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:650}
+.muted{color:var(--text-muted)}
+.foot{color:var(--text-muted);font-size:12px;margin-top:28px}
+/* diagram */
+.dg .box{fill:var(--surface-1);stroke:var(--border);stroke-width:1.5}
+.dg .zone{fill:var(--surface-2);stroke:none}
+.dg .ex{stroke:var(--elixir);stroke-width:2}
+.dg .t{fill:var(--text-primary);font-size:13px;font-weight:600}
+.dg .s{fill:var(--text-secondary);font-size:11px}
+.dg .z{fill:var(--text-muted);font-size:11px;font-weight:700;letter-spacing:.08em}
+.dg .ln{stroke:var(--axis);stroke-width:1.5;fill:none}
+.dg .hot{stroke:var(--s1);stroke-width:2.2;fill:none}
+.dg .async{stroke:var(--axis);stroke-width:1.5;fill:none;stroke-dasharray:4 4}
+.dg .badge{fill:var(--elixir)}
+.dg .bt{fill:#fff;font-size:10px;font-weight:700}
+@media (max-width:860px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+
+<h1>Discord-style chat, built on Elixir &amp; Phoenix</h1>
+<p class="sub">A system design for real-time guild/channel chat at Discord scale. Phoenix Channels hold the WebSockets, one BEAM process per guild serializes events, and a wide-column store keeps trillions of messages. Every figure below is a design target or modeled estimate, not measured Discord data.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">15M</div><div class="l">Concurrent WebSockets (peak)</div><div class="n">~75 gateway nodes × 200k sockets</div></div>
+  <div class="kpi"><div class="v">4B</div><div class="l">Messages / day</div><div class="n">~46k/s avg · ~150k/s peak writes</div></div>
+  <div class="kpi"><div class="v">&lt;100 ms</div><div class="l">p99 send → deliver target</div><div class="n">same region, online recipients</div></div>
+  <div class="kpi"><div class="v">1M+</div><div class="l">Members in the largest guild</div><div class="n">drives the fan-out design</div></div>
+</div>
+
+<!-- ARCHITECTURE -->
+<div class="card">
+  <h2>High-level architecture</h2>
+  <p class="lede">Purple-outlined boxes run on the BEAM (Elixir). The blue path is the hot path for a message send; dashed lines are async events.</p>
+  <svg class="dg" viewBox="0 0 1070 560" width="100%" role="img" aria-label="Architecture diagram">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--axis)"/></marker>
+      <marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--s1)"/></marker>
+    </defs>
+    <!-- zones -->
+    <rect class="zone" x="10" y="10" width="150" height="540" rx="10"/><text class="z" x="24" y="32">CLIENTS</text>
+    <rect class="zone" x="180" y="10" width="160" height="540" rx="10"/><text class="z" x="194" y="32">EDGE</text>
+    <rect class="zone" x="360" y="10" width="420" height="540" rx="10"/><text class="z" x="374" y="32">ELIXIR CLUSTER (libcluster + :pg)</text>
+    <rect class="zone" x="800" y="10" width="260" height="540" rx="10"/><text class="z" x="814" y="32">DATA &amp; INFRA</text>
+
+    <!-- clients -->
+    <rect class="box" x="25" y="70" width="120" height="56" rx="8"/><text class="t" x="85" y="94" text-anchor="middle">Desktop / Web</text><text class="s" x="85" y="111" text-anchor="middle">Electron · React</text>
+    <rect class="box" x="25" y="150" width="120" height="56" rx="8"/><text class="t" x="85" y="174" text-anchor="middle">Mobile</text><text class="s" x="85" y="191" text-anchor="middle">iOS · Android</text>
+    <rect class="box" x="25" y="230" width="120" height="56" rx="8"/><text class="t" x="85" y="254" text-anchor="middle">Bots</text><text class="s" x="85" y="271" text-anchor="middle">REST + Gateway</text>
+
+    <!-- edge -->
+    <rect class="box" x="195" y="70" width="130" height="66" rx="8"/><text class="t" x="260" y="96" text-anchor="middle">L4 Load Balancer</text><text class="s" x="260" y="112" text-anchor="middle">TLS · sticky by</text><text class="s" x="260" y="125" text-anchor="middle">session token</text>
+    <rect class="box" x="195" y="200" width="130" height="56" rx="8"/><text class="t" x="260" y="224" text-anchor="middle">API Gateway</text><text class="s" x="260" y="241" text-anchor="middle">rate limit · auth</text>
+    <rect class="box" x="195" y="430" width="130" height="56" rx="8"/><text class="t" x="260" y="454" text-anchor="middle">CDN</text><text class="s" x="260" y="471" text-anchor="middle">attachments · avatars</text>
+
+    <!-- elixir -->
+    <rect class="box ex" x="380" y="60" width="180" height="90" rx="8"/><text class="t" x="470" y="86" text-anchor="middle">Gateway nodes</text><text class="s" x="470" y="104" text-anchor="middle">Phoenix.Socket / Channels</text><text class="s" x="470" y="119" text-anchor="middle">1 Session process per user</text><text class="s" x="470" y="134" text-anchor="middle">zlib-stream · ETF/JSON</text>
+    <rect class="box ex" x="600" y="60" width="165" height="90" rx="8"/><text class="t" x="682" y="86" text-anchor="middle">Guild nodes</text><text class="s" x="682" y="104" text-anchor="middle">1 GenServer per guild</text><text class="s" x="682" y="119" text-anchor="middle">consistent-hash ring</text><text class="s" x="682" y="134" text-anchor="middle">Relays for huge guilds</text>
+    <rect class="box ex" x="380" y="200" width="180" height="70" rx="8"/><text class="t" x="470" y="226" text-anchor="middle">REST API</text><text class="s" x="470" y="243" text-anchor="middle">Phoenix controllers</text><text class="s" x="470" y="257" text-anchor="middle">POST /channels/:id/messages</text>
+    <rect class="box ex" x="600" y="200" width="165" height="70" rx="8"/><text class="t" x="682" y="226" text-anchor="middle">Presence</text><text class="s" x="682" y="243" text-anchor="middle">Phoenix.Presence</text><text class="s" x="682" y="257" text-anchor="middle">CRDT · per-guild shards</text>
+    <rect class="box ex" x="380" y="320" width="180" height="70" rx="8"/><text class="t" x="470" y="346" text-anchor="middle">Message service</text><text class="s" x="470" y="363" text-anchor="middle">Snowflake IDs · validation</text><text class="s" x="470" y="377" text-anchor="middle">request coalescing</text>
+    <rect class="box ex" x="600" y="320" width="165" height="70" rx="8"/><text class="t" x="682" y="346" text-anchor="middle">Session resume</text><text class="s" x="682" y="363" text-anchor="middle">replay buffer (ETS)</text><text class="s" x="682" y="377" text-anchor="middle">seq numbers</text>
+    <rect class="box ex" x="380" y="440" width="180" height="70" rx="8"/><text class="t" x="470" y="466" text-anchor="middle">Workers (Broadway)</text><text class="s" x="470" y="483" text-anchor="middle">push · search index</text><text class="s" x="470" y="497" text-anchor="middle">embeds · moderation</text>
+    <rect class="box" x="600" y="440" width="165" height="70" rx="8"/><text class="t" x="682" y="466" text-anchor="middle">Voice SFU</text><text class="s" x="682" y="483" text-anchor="middle">WebRTC (Rust/C++)</text><text class="s" x="682" y="497" text-anchor="middle">Elixir does signaling</text>
+
+    <!-- data -->
+    <rect class="box" x="815" y="60" width="230" height="62" rx="8"/><text class="t" x="930" y="85" text-anchor="middle">ScyllaDB</text><text class="s" x="930" y="103" text-anchor="middle">messages · (channel_id, bucket)</text>
+    <rect class="box" x="815" y="140" width="230" height="62" rx="8"/><text class="t" x="930" y="165" text-anchor="middle">PostgreSQL (Ecto)</text><text class="s" x="930" y="183" text-anchor="middle">users · guilds · roles · perms</text>
+    <rect class="box" x="815" y="220" width="230" height="62" rx="8"/><text class="t" x="930" y="245" text-anchor="middle">Redis / ETS cache</text><text class="s" x="930" y="263" text-anchor="middle">perm cache · rate-limit buckets</text>
+    <rect class="box" x="815" y="300" width="230" height="62" rx="8"/><text class="t" x="930" y="325" text-anchor="middle">Kafka</text><text class="s" x="930" y="343" text-anchor="middle">MESSAGE_CREATE event log</text>
+    <rect class="box" x="815" y="380" width="110" height="62" rx="8"/><text class="t" x="870" y="405" text-anchor="middle">Elasticsearch</text><text class="s" x="870" y="423" text-anchor="middle">search</text>
+    <rect class="box" x="935" y="380" width="110" height="62" rx="8"/><text class="t" x="990" y="405" text-anchor="middle">APNs / FCM</text><text class="s" x="990" y="423" text-anchor="middle">push</text>
+    <rect class="box" x="815" y="460" width="230" height="62" rx="8"/><text class="t" x="930" y="485" text-anchor="middle">Object storage (S3)</text><text class="s" x="930" y="503" text-anchor="middle">attachments · signed upload URLs</text>
+
+    <!-- hot path -->
+    <path class="hot" d="M145,98 H195" marker-end="url(#arh)" marker-start="url(#arh)"/>
+    <path class="hot" d="M325,103 H380" marker-end="url(#arh)" marker-start="url(#arh)"/>
+    <path class="hot" d="M145,178 C170,178 170,228 195,228" marker-end="url(#arh)"/>
+    <path class="hot" d="M325,228 H380" marker-end="url(#arh)"/>
+    <path class="hot" d="M470,270 V320" marker-end="url(#arh)"/>
+    <path class="hot" d="M560,335 H780 Q788,335 788,327 V99 Q788,91 796,91 H815" marker-end="url(#arh)"/>
+    <path class="hot" d="M560,360 C590,360 575,140 600,130" marker-end="url(#arh)"/>
+    <path class="hot" d="M600,95 H560" marker-end="url(#arh)"/>
+    <!-- other -->
+    <path class="ln" d="M765,105 C790,105 790,171 815,171" marker-end="url(#ar)"/>
+    <path class="ln" d="M682,200 V150" marker-end="url(#ar)"/>
+    <path class="ln" d="M765,240 C790,240 790,251 815,251" marker-end="url(#ar)"/>
+    <path class="async" d="M560,378 C600,410 760,410 815,345" marker-end="url(#ar)"/>
+    <path class="async" d="M870,362 V380" marker-end="url(#ar)"/>
+    <path class="async" d="M990,362 V380" marker-end="url(#ar)"/>
+    <path class="async" d="M815,352 C700,420 520,410 500,440" marker-end="url(#ar)"/>
+    <path class="ln" d="M145,258 C170,258 170,458 195,458" marker-end="url(#ar)"/>
+    <path class="ln" d="M930,522 V540 H260 V486" marker-end="url(#ar)"/>
+    <!-- numbered badges (hot path) -->
+    <g><circle class="badge" cx="170" cy="86" r="9"/><text class="bt" x="170" y="90" text-anchor="middle">1</text></g>
+    <g><circle class="badge" cx="352" cy="216" r="9"/><text class="bt" x="352" y="220" text-anchor="middle">2</text></g>
+    <g><circle class="badge" cx="488" cy="295" r="9"/><text class="bt" x="488" y="299" text-anchor="middle">3</text></g>
+    <g><circle class="badge" cx="788" cy="300" r="9"/><text class="bt" x="788" y="304" text-anchor="middle">4</text></g>
+    <g><circle class="badge" cx="580" cy="300" r="9"/><text class="bt" x="580" y="304" text-anchor="middle">5</text></g>
+    <g><circle class="badge" cx="580" cy="80" r="9"/><text class="bt" x="580" y="84" text-anchor="middle">6</text></g>
+  </svg>
+</div>
+
+<!-- FLOW + PROCESS TREE -->
+<div class="grid2">
+  <div class="card">
+    <h2>Send-message flow</h2>
+    <p class="lede">Numbers match the badges on the diagram.</p>
+    <ol class="steps">
+      <li>Client holds one WebSocket to a gateway node, joined to <code>"user:{id}"</code>; its Session process subscribes to every guild the user is in.</li>
+      <li>The send goes over REST (<code>POST /channels/:id/messages</code>) for idempotency via a client <code>nonce</code>, rate limits and retries.</li>
+      <li>The message service checks permissions (cached role bitsets), mints a Snowflake ID and validates content.</li>
+      <li>It writes to ScyllaDB at <code>LOCAL_QUORUM</code> before acking, so a message is never shown and then lost.</li>
+      <li>It casts <code>MESSAGE_CREATE</code> to the Guild GenServer, which owns ordering (a per-guild <code>seq</code>) and knows which sessions are online.</li>
+      <li>The guild fans out to Session pids, grouped by node with Manifold (or through Relays for huge guilds). Each session filters by channel visibility and pushes the frame. Kafka feeds push, search and moderation asynchronously.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>BEAM supervision tree</h2>
+    <p class="lede">A crash is contained to one process: if a guild process dies it restarts and rebuilds from Postgres; sessions re-subscribe.</p>
+<pre>Chat.Application
+├── Cluster.Supervisor          # libcluster (k8s DNS)
+├── Phoenix.PubSub (:pg)
+├── ChatWeb.Endpoint
+│   └── UserSocket ──► Session (GenServer, 1/conn)
+│         · subscribed guild pids
+│         · ETS replay buffer for RESUME
+├── Guild.Ring                  # consistent hash → node
+├── Guild.DynamicSupervisor
+│   └── Guild (GenServer, 1/guild)
+│         · members, roles, online sessions
+│         · Relay ×N  (≥15k online → split)
+├── Presence.Shard ×64          # Phoenix.Presence
+├── Messages.Coalescer          # dedupe hot reads
+└── Broadway pipelines          # Kafka consumers</pre>
+  </div>
+</div>
+<div style="height:22px"></div>
+
+<!-- CHARTS -->
+<div class="card">
+  <h2>Why fan-out strategy matters <span class="tag">modeled</span></h2>
+  <p class="lede">Time for one guild process to deliver a single event to every online member. Naive <code>send/2</code> per pid grows linearly and blocks the guild mailbox. Manifold sends one message per remote node, which fans out locally. Relays split a huge guild across processes that work in parallel. Both axes are log scale.</p>
+  <div class="legend" id="lg-fan"></div>
+  <div class="chart" id="ch-fan"></div>
+  <details><summary>Show data table</summary><div id="tb-fan"></div></details>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h2>Latency budget, send → deliver <span class="tag">target</span></h2>
+    <p class="lede">p99 milliseconds per stage, same region. The two network legs dominate, so server-side work has to stay under ~20 ms.</p>
+    <div class="legend" id="lg-lat"></div>
+    <div class="chart" id="ch-lat"></div>
+    <details><summary>Show data table</summary><div id="tb-lat"></div></details>
+  </div>
+  <div class="card">
+    <h2>Concurrent connections, 24 h <span class="tag">modeled</span></h2>
+    <p class="lede">Gateway capacity is sized for the evening peak plus 30% headroom for a node or zone failure.</p>
+    <div class="chart" id="ch-conn"></div>
+    <details><summary>Show data table</summary><div id="tb-conn"></div></details>
+  </div>
+</div>
+<div style="height:22px"></div>
+
+<!-- DATA MODEL + CODE -->
+<div class="grid2">
+  <div class="card">
+    <h2>Message storage (ScyllaDB)</h2>
+    <p class="lede">Partition by channel plus a 10-day time bucket so no partition grows without bound. Reads are "latest N in a channel", which is one partition, newest first.</p>
+<pre>CREATE TABLE messages (
+  channel_id  bigint,
+  bucket      int,        -- snowflake_ts / 10 days
+  message_id  bigint,     -- snowflake, time-sortable
+  author_id   bigint,
+  content     text,
+  attachments list&lt;frozen&lt;attachment&gt;&gt;,
+  edited_at   timestamp,
+  PRIMARY KEY ((channel_id, bucket), message_id)
+) WITH CLUSTERING ORDER BY (message_id DESC);</pre>
+    <table>
+      <tr><th>Store</th><th>Holds</th><th>Why</th></tr>
+      <tr><td>ScyllaDB</td><td>messages, reactions</td><td>write-heavy, append-only, linear scale</td></tr>
+      <tr><td>Postgres</td><td>users, guilds, roles</td><td>relational, transactional, low volume</td></tr>
+      <tr><td>ETS</td><td>perm cache, replay</td><td>in-node, lock-free reads</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Phoenix Channel and Guild process</h2>
+<pre>defmodule ChatWeb.UserChannel do
+  use Phoenix.Channel
+
+  def join("user:" &lt;&gt; id, _p, %{assigns: %{uid: id}} = s) do
+    {:ok, pid} = Session.start(id, self())
+    {:ok, assign(s, :session, pid)}
+  end
+
+  # Guild → Session → here, pushed to client
+  def handle_info({:dispatch, event, payload}, s) do
+    push(s, event, payload)
+    {:noreply, s}
+  end
+end
+
+defmodule Guild do
+  use GenServer
+  def handle_cast({:message_create, msg}, st) do
+    st = %{st | seq: st.seq + 1}
+    st.sessions
+    |&gt; visible_to(msg.channel_id, st.perms)
+    |&gt; Manifold.send({:dispatch, "MESSAGE_CREATE",
+                      Map.put(msg, :s, st.seq)})
+    {:noreply, st}
+  end
+end</pre>
+  </div>
+</div>
+<div style="height:22px"></div>
+
+<div class="card">
+  <h2>Scaling &amp; failure handling</h2>
+  <table>
+    <tr><th>Concern</th><th>Approach</th></tr>
+    <tr><td>Hot guild mailbox</td><td>Relays (one per ~15k online sessions), Manifold batching, offload permission math to ETS, drop typing/presence under backpressure first.</td></tr>
+    <tr><td>Guild placement</td><td>Consistent-hash ring over guild nodes. On a node loss, guilds re-home and rebuild from Postgres plus member snapshots; sessions get <code>GUILD_CREATE</code> again.</td></tr>
+    <tr><td>Reconnect storms</td><td>RESUME with session id and last <code>seq</code> replays from an ETS ring buffer; jittered backoff; the gateway sheds load with <code>IDENTIFY</code> concurrency limits.</td></tr>
+    <tr><td>Hot channel reads</td><td>A request coalescer (one GenServer per channel key) merges identical concurrent queries into one Scylla read.</td></tr>
+    <tr><td>Presence at scale</td><td>Lazy member lists: send presence only for members on screen; large guilds subscribe to ranges.</td></tr>
+    <tr><td>Multi-region</td><td>Gateways in every region; a guild lives in one home region; Scylla replicates across DCs with <code>LOCAL_QUORUM</code> writes.</td></tr>
+    <tr><td>Deploys</td><td>Rolling node drain: sessions get a reconnect op and RESUME on another node; guild handoff via <code>:global</code> lock and state transfer.</td></tr>
+  </table>
+</div>
+
+<p class="foot">Illustrative design. Scale figures are design targets and modeled estimates, not published Discord metrics. Charts: hover for values; every chart has a data table.</p>
+</div></div>
+
+<script>
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+function tipFor(host){ const t=document.createElement('div'); t.className='tip'; host.appendChild(t); return t; }
+function showTip(tip, host, x, y, html){ tip.innerHTML=html; tip.style.opacity=1; const w=tip.offsetWidth, W=host.clientWidth; tip.style.left=Math.min(Math.max(0,x+14), W-w-4)+'px'; tip.style.top=(y-10)+'px'; }
+function legend(id, items){ document.getElementById(id).innerHTML = items.map(i=>`<span><i style="background:var(${i.c})"></i>${i.n}</span>`).join(''); }
+function table(id, head, rows){ document.getElementById(id).innerHTML = '<table><tr>'+head.map((h,i)=>`<th class="${i?'num':''}">${h}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map((c,i)=>`<td class="${i?'num':''}">${c}</td>`).join('')+'</tr>').join('')+'</table>'; }
+const fmt = v => v>=1000 ? (v/1000).toLocaleString(undefined,{maximumFractionDigits:1})+' s' : v+' ms';
+
+/* ---------- Chart 1: fan-out (log-log line) ---------- */
+const fanX = [100, 1000, 10000, 100000, 1000000];
+const fanXL = ['100','1k','10k','100k','1M'];
+const fanS = [
+  {n:'Naive send/2 per pid', c:'--s1', d:[0.2, 2, 20, 200, 2000]},
+  {n:'Manifold (per-node batching)', c:'--s2', d:[0.15, 0.6, 3, 18, 140]},
+  {n:'Relays + Manifold', c:'--s3', d:[0.2, 0.8, 3, 8, 25]},
+];
+function drawFan(){
+  const host=document.getElementById('ch-fan'); host.innerHTML='';
+  const W=host.clientWidth, H=320, m={l:56,r:150,t:12,b:40};
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Fan-out time vs online members'},host);
+  const lx=v=>m.l+(Math.log10(v)-2)/4*(W-m.l-m.r);
+  const yTicks=[0.1,1,10,100,1000,10000];
+  const ly=v=>m.t+(1-(Math.log10(v)+1)/5)*(H-m.t-m.b);
+  yTicks.forEach(v=>{ el('line',{x1:m.l,x2:W-m.r,y1:ly(v),y2:ly(v),stroke:css('--grid')},svg);
+    const t=el('text',{x:m.l-8,y:ly(v)+4,'text-anchor':'end','font-size':11,fill:css('--text-muted')},svg); t.textContent=v>=1000?(v/1000)+' s':v+' ms'; });
+  fanX.forEach((v,i)=>{ const t=el('text',{x:lx(v),y:H-m.b+18,'text-anchor':'middle','font-size':11,fill:css('--text-muted')},svg); t.textContent=fanXL[i]; });
+  const xl=el('text',{x:(m.l+W-m.r)/2,y:H-4,'text-anchor':'middle','font-size':12,fill:css('--text-secondary')},svg); xl.textContent='Online members in guild';
+  el('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:css('--axis')},svg);
+  // 100ms budget line
+  el('line',{x1:m.l,x2:W-m.r,y1:ly(100),y2:ly(100),stroke:css('--text-muted'),'stroke-dasharray':'4 4'},svg);
+  const bl=el('text',{x:m.l+6,y:ly(100)-6,'font-size':11,fill:css('--text-secondary')},svg); bl.textContent='100 ms end-to-end budget';
+  fanS.forEach(s=>{
+    el('path',{d:s.d.map((v,i)=>(i?'L':'M')+lx(fanX[i])+','+ly(v)).join(''),fill:'none',stroke:css(s.c),'stroke-width':2,'stroke-linejoin':'round'},svg);
+    s.d.forEach((v,i)=>el('circle',{cx:lx(fanX[i]),cy:ly(v),r:4,fill:css(s.c),stroke:css('--surface-1'),'stroke-width':2},svg));
+    const lv=s.d[s.d.length-1]; const t=el('text',{x:W-m.r+10,y:ly(lv)+4,'font-size':12,fill:css('--text-secondary')},svg); t.textContent=s.n.split(' (')[0];
+  });
+  const cross=el('line',{y1:m.t,y2:H-m.b,stroke:css('--axis'),opacity:0},svg);
+  const tip=tipFor(host);
+  const hit=el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'},svg);
+  hit.addEventListener('mousemove',e=>{ const r=svg.getBoundingClientRect(), px=e.clientX-r.left;
+    let i=0, best=1e9; fanX.forEach((v,k)=>{const d=Math.abs(lx(v)-px); if(d<best){best=d;i=k;}});
+    cross.setAttribute('x1',lx(fanX[i])); cross.setAttribute('x2',lx(fanX[i])); cross.setAttribute('opacity',1);
+    showTip(tip,host,lx(fanX[i]),e.clientY-r.top,`<div class="h">${fanXL[i]} online members</div>`+fanS.map(s=>`<div class="r"><i style="background:var(${s.c})"></i>${s.n}<b>${fmt(s.d[i])}</b></div>`).join(''));});
+  hit.addEventListener('mouseleave',()=>{tip.style.opacity=0;cross.setAttribute('opacity',0);});
+}
+legend('lg-fan', fanS);
+table('tb-fan',['Online members',...fanS.map(s=>s.n)], fanX.map((v,i)=>[fanXL[i],...fanS.map(s=>fmt(s.d[i]))]));
+
+/* ---------- Chart 2: latency stacked bar ---------- */
+const latS = [
+  {n:'Client → edge', c:'--s1', v:25},
+  {n:'Gateway + auth', c:'--s2', v:2},
+  {n:'Perm check + ID', c:'--s3', v:3},
+  {n:'Scylla quorum write', c:'--s4', v:7},
+  {n:'Guild fan-out', c:'--s5', v:8},
+  {n:'Edge → recipient', c:'--s6', v:25},
+];
+function drawLat(){
+  const host=document.getElementById('ch-lat'); host.innerHTML='';
+  const W=host.clientWidth, H=150, m={l:8,r:8,t:28,b:34};
+  const total=latS.reduce((a,s)=>a+s.v,0), max=100;
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Latency budget stacked bar'},host);
+  const sx=v=>m.l+v/max*(W-m.l-m.r);
+  [0,25,50,75,100].forEach(v=>{ el('line',{x1:sx(v),x2:sx(v),y1:m.t-6,y2:H-m.b,stroke:css('--grid')},svg);
+    const t=el('text',{x:sx(v),y:H-m.b+16,'text-anchor':v===0?'start':v===100?'end':'middle','font-size':11,fill:css('--text-muted')},svg); t.textContent=v+' ms'; });
+  const tip=tipFor(host); let x0=0; const bh=40, by=m.t+8;
+  latS.forEach((s,i)=>{ const x=sx(x0), w=sx(x0+s.v)-x-2;
+    const r=el('rect',{x,y:by,width:Math.max(w,1),height:bh,fill:css(s.c),rx:i===latS.length-1?4:0},svg);
+    if(i===0) r.setAttribute('rx',0);
+    const mid=x0+s.v/2; const cum=x0+s.v;
+    r.addEventListener('mousemove',e=>{const b=svg.getBoundingClientRect(); r.setAttribute('opacity',.85); showTip(tip,host,e.clientX-b.left,e.clientY-b.top,`<div class="h">${s.n}</div><div class="r">Stage<b>${s.v} ms</b></div><div class="r">Cumulative<b>${cum} ms</b></div>`);});
+    r.addEventListener('mouseleave',()=>{tip.style.opacity=0;r.setAttribute('opacity',1);});
+    x0+=s.v; });
+  const tl=el('text',{x:sx(total)+6,y:by+bh/2+4,'font-size':12,'font-weight':600,fill:css('--text-primary')},svg); tl.textContent=total+' ms';
+  const bud=el('text',{x:sx(100),y:m.t-10,'text-anchor':'end','font-size':11,fill:css('--text-secondary')},svg); bud.textContent='budget 100 ms';
+}
+legend('lg-lat', latS);
+table('tb-lat',['Stage','p99 ms'], latS.map(s=>[s.n,s.v]).concat([['<b>Total</b>','<b>'+latS.reduce((a,s)=>a+s.v,0)+'</b>']]));
+
+/* ---------- Chart 3: 24h connections ---------- */
+const hours=[...Array(24).keys()];
+const conn=hours.map(h=>+(8.6+6.2*Math.max(0,Math.cos((h-20)/24*2*Math.PI))**1.3 + 0.6*Math.cos((h-14)/12*Math.PI)).toFixed(1));
+function drawConn(){
+  const host=document.getElementById('ch-conn'); host.innerHTML='';
+  const W=host.clientWidth, H=220, m={l:40,r:12,t:14,b:30};
+  const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Concurrent connections over 24 hours'},host);
+  const sx=h=>m.l+h/23*(W-m.l-m.r), sy=v=>m.t+(1-v/20)*(H-m.t-m.b);
+  [0,5,10,15,20].forEach(v=>{ el('line',{x1:m.l,x2:W-m.r,y1:sy(v),y2:sy(v),stroke:css('--grid')},svg);
+    const t=el('text',{x:m.l-6,y:sy(v)+4,'text-anchor':'end','font-size':11,fill:css('--text-muted')},svg); t.textContent=v+'M'; });
+  [0,6,12,18,23].forEach(h=>{const t=el('text',{x:sx(h),y:H-m.b+16,'text-anchor':h===23?'end':h===0?'start':'middle','font-size':11,fill:css('--text-muted')},svg); t.textContent=String(h).padStart(2,'0')+':00';});
+  const peak=Math.max(...conn), cap=+(peak*1.3).toFixed(1);
+  el('line',{x1:m.l,x2:W-m.r,y1:sy(cap),y2:sy(cap),stroke:css('--text-muted'),'stroke-dasharray':'4 4'},svg);
+  const cl=el('text',{x:m.l+4,y:sy(cap)-5,'font-size':11,fill:css('--text-secondary')},svg); cl.textContent=`Provisioned capacity ${cap}M`;
+  const line=conn.map((v,h)=>(h?'L':'M')+sx(h)+','+sy(v)).join('');
+  el('path',{d:line+`L${sx(23)},${sy(0)}L${sx(0)},${sy(0)}Z`,fill:css('--s1'),opacity:.12},svg);
+  el('path',{d:line,fill:'none',stroke:css('--s1'),'stroke-width':2},svg);
+  const ph=conn.indexOf(peak);
+  el('circle',{cx:sx(ph),cy:sy(peak),r:4,fill:css('--s1'),stroke:css('--surface-1'),'stroke-width':2},svg);
+  const pl=el('text',{x:sx(ph),y:sy(peak)-9,'text-anchor':'middle','font-size':11,'font-weight':600,fill:css('--text-primary')},svg); pl.textContent=`peak ${peak}M`;
+  const cross=el('line',{y1:m.t,y2:H-m.b,stroke:css('--axis'),opacity:0},svg);
+  const dot=el('circle',{r:4,fill:css('--s1'),stroke:css('--surface-1'),'stroke-width':2,opacity:0},svg);
+  const tip=tipFor(host);
+  const hit=el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'},svg);
+  hit.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(); const h=Math.round((e.clientX-r.left-m.l)/(W-m.l-m.r)*23); const hh=Math.max(0,Math.min(23,h));
+    cross.setAttribute('x1',sx(hh));cross.setAttribute('x2',sx(hh));cross.setAttribute('opacity',1);
+    dot.setAttribute('cx',sx(hh));dot.setAttribute('cy',sy(conn[hh]));dot.setAttribute('opacity',1);
+    showTip(tip,host,sx(hh),e.clientY-r.top,`<div class="h">${String(hh).padStart(2,'0')}:00 UTC</div><div class="r">Connections<b>${conn[hh]}M</b></div><div class="r">Gateway nodes busy<b>${Math.ceil(conn[hh]*1e6/200000)}</b></div>`);});
+  hit.addEventListener('mouseleave',()=>{tip.style.opacity=0;cross.setAttribute('opacity',0);dot.setAttribute('opacity',0);});
+}
+table('tb-conn',['Hour (UTC)','Connections (M)'], conn.map((v,h)=>[String(h).padStart(2,'0')+':00',v]));
+
+function drawAll(){ drawFan(); drawLat(); drawConn(); }
+drawAll();
+addEventListener('resize', drawAll);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawAll);
+</script>
+</body>
+</html>
