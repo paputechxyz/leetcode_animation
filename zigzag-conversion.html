@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>6. Zigzag Conversion — Row-by-Row Simulation Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h2 code,.panel h2 .plain{text-transform:none;letter-spacing:0}
+  #svg{width:100%;height:auto;display:block}
+
+  .strip rect{fill:#fff;stroke:#94a3b8;stroke-width:2;transition:all .25s}
+  .strip text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .strip.read rect{fill:var(--gray-soft);stroke:var(--gray)}
+  .strip.read text{fill:#94a3b8}
+  .strip.cur rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:3.5}
+  .caption{font:600 12px sans-serif;fill:var(--muted)}
+  .band{fill:#faf8f4}
+  .band.cur{fill:#fffbeb;stroke:#fde68a;stroke-width:1.5}
+  .band.join{fill:var(--green-soft)}
+  .rowlabel{font:600 13px Menlo,monospace;fill:#a8a29e;dominant-baseline:central}
+  .rowlabel.cur{fill:#b45309;font-weight:700}
+  .dir{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .down{stroke:var(--blue)} .up{stroke:var(--purple)}
+  .link{stroke-width:3;opacity:.45}
+  .z circle{fill:#fff;stroke-width:2.5;transition:all .25s}
+  .z.down circle{fill:var(--blue-soft);stroke:var(--blue)}
+  .z.up circle{fill:var(--purple-soft);stroke:var(--purple)}
+  .z.cur circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .z.joined circle{fill:var(--green-soft);stroke:var(--green)}
+  .z text{stroke:none;font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .z.joined text{fill:#166534}
+  .spot{fill:none;stroke:var(--amber);stroke-width:2;stroke-dasharray:4 4}
+  .note{font:600 16px sans-serif;fill:#78716c;text-anchor:middle}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-cur::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-down::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-up::before{background:var(--purple-soft);border-color:var(--purple)!important}
+  .lg-next::before{background:#fff;border-color:var(--amber)!important;border-style:dashed!important}
+  .lg-join::before{background:var(--green-soft);border-color:var(--green)!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.nu{color:#c2410c}.st{color:#15803d}.bool{color:#c2410c}.cm{color:#a8a29e;font-style:italic}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:66px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .vars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .var{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4;min-width:0}
+  .var .k{font:12px Menlo,monospace;color:var(--muted)}
+  .var .v{font:700 20px Menlo,monospace;white-space:pre}
+  .var.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .cmp{margin-top:12px;font-size:14px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;white-space:pre-wrap;min-height:36px}
+  .cmp .yes{color:var(--green);font-weight:700}
+  .cmp .no{color:#78716c;font-weight:700}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .r{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:8px;border:2px solid transparent;min-height:38px}
+  .r .k{font:13px Menlo,monospace;color:var(--muted);flex:0 0 66px}
+  .r.cur{background:#fffbeb;border-color:#fde68a}
+  .r.cur .k{color:#b45309;font-weight:700}
+  .r.join{background:var(--green-soft);border-color:var(--green)}
+  .chs{display:flex;gap:4px;flex-wrap:wrap}
+  .ch{min-width:26px;height:26px;padding:0 5px;display:flex;align-items:center;justify-content:center;border-radius:6px;font:700 14px Menlo,monospace;background:#fff;border:2px solid #94a3b8}
+  .ch.new{background:var(--amber-soft);border-color:var(--amber);animation:pop .35s}
+  .r.join .ch{border-color:var(--green);color:#166534}
+  .building{margin-top:10px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:#faf8f4;border:2px dashed var(--green);color:#166534;overflow-wrap:anywhere;white-space:pre-wrap}
+  .answer{margin-top:12px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s;white-space:pre-wrap;overflow-wrap:anywhere}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:260px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+  @media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.wrap{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>6. Zigzag Conversion — Row-by-Row Simulation</h1>
+  <p>Don't build the zigzag. Just track <b>which row</b> the pen is on, add each letter to that row's string, and turn around at the top and bottom rows.</p>
+</header>
+
+<div class="wrap">
+  <div class="col">
+  <div class="panel">
+    <h2>The zigzag <span class="plain">(drawn to help you see it; the code only keeps the rows)</span></h2>
+    <svg id="svg"></svg>
+    <div class="legend">
+      <span class="lg-cur">current char</span>
+      <span class="lg-down">placed going down</span>
+      <span class="lg-up">placed going up</span>
+      <span class="lg-next">where the next char goes</span>
+      <span class="lg-join">joined into the answer</span>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+    <div class="panel">
+      <h2><code>rows</code> <span class="plain">(one string per row)</span></h2>
+      <div id="rows"></div>
+      <div id="answer"></div>
+    </div>
+    <div class="panel">
+      <h2>Variables</h2>
+      <div class="vars" id="vars"></div>
+      <div class="cmp" id="cmp"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b>The columns never matter.</b> The answer reads each row left to right, and letters reach a row in that same order. So one string per row is enough, with no 2D grid.</p>
+      <p><b>Why start with <code>going_down = False</code>?</b> The first letter lands on row 0, which is a boundary, so the flag flips to <code>True</code> before the first move.</p>
+      <p><b>Why check <code>numRows == 1</code>?</b> With one row, the flag would flip and send <code>current_row</code> to 1, which doesn't exist: an <code>IndexError</code> on the next letter. <code>numRows &gt;= len(s)</code> is just a shortcut: the letters form a single column, so the answer is s.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = len(s). Each character is handled once: one append, one boundary check and one move. The final join copies n characters. This counts <code>rows[r] += char</code> as O(1). Strictly, Python copies the row's string each time, so the worst case is O(n² / numRows), which is too small to notice at LeetCode's n ≤ 1000. Best case is O(1), when the edge case returns s right away.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw">The row strings hold all n characters between them, and the joined output holds n more. The list has numRows entries, which is less than n once past the edge case. The early return uses O(1).</span></div>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0" aria-label="Step">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed" aria-label="Speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint" for="input">s, numRows:</label>
+    <input type="text" id="input" value='"ZIGZAGSTRING", 4'>
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t='"PAYPALISHIRING", 3'>#1 rows = 3 (→ "PAHNAPLSIIGYIR")</button>
+    <button class="preset" data-t='"PAYPALISHIRING", 4'>#2 rows = 4 (→ "PINALSIGYAHRPI")</button>
+    <button class="preset" data-t='"A", 1'>#3 "A", 1 (→ "A")</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">convert</span>(self, s: <span class="ty">str</span>, numRows: <span class="ty">int</span>) -&gt; <span class="ty">str</span>:`,
+  `        <span class="cm"># Edge case: single row or string length shorter than numRows</span>`,
+  `        <span class="kw">if</span> numRows == <span class="nu">1</span> <span class="kw">or</span> numRows &gt;= <span class="fn">len</span>(s):`,
+  `            <span class="kw">return</span> s`,
+  ``,
+  `        <span class="cm"># Initialize an empty string for each row</span>`,
+  `        rows = [<span class="st">''</span>] * numRows`,
+  `        current_row = <span class="nu">0</span>`,
+  `        going_down = <span class="bool">False</span>`,
+  ``,
+  `        <span class="kw">for</span> char <span class="kw">in</span> s:`,
+  `            rows[current_row] += char`,
+  ``,
+  `            <span class="cm"># Reverse direction at the top or bottom boundary</span>`,
+  `            <span class="kw">if</span> current_row == <span class="nu">0</span> <span class="kw">or</span> current_row == numRows - <span class="nu">1</span>:`,
+  `                going_down = <span class="kw">not</span> going_down`,
+  ``,
+  `            current_row += <span class="nu">1</span> <span class="kw">if</span> going_down <span class="kw">else</span> <span class="nu">-1</span>`,
+  ``,
+  `        <span class="cm"># Join all row strings into one final output string</span>`,
+  `        <span class="kw">return</span> <span class="st">""</span>.<span class="fn">join</span>(rows)`,
+];
+const $ = id => document.getElementById(id);
+const codeEl = $('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+const MAX = 30;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const q = s => esc('"' + s + '"');
+const py = b => b ? 'True' : 'False';
+const show = c => c === ' ' ? '·' : esc(c);
+let S = [], R = 1, steps = [], idx = 0, timer = null;
+
+function parse(str) {
+  const v = JSON.parse('[' + str.replace(/^\s*s\s*=\s*/, '').replace(/,\s*numRows\s*=\s*/, ', ') + ']');
+  if (v.length !== 2 || typeof v[0] !== 'string') throw new Error('expected a quoted string, then a number');
+  if (!Number.isInteger(v[1]) || v[1] < 1) throw new Error('numRows must be a whole number, 1 or more');
+  const chars = Array.from(v[0]);
+  if (chars.length > MAX) throw new Error(`that's ${chars.length} characters; the limit here is ${MAX}`);
+  return [chars, v[1]];
+}
+
+// Mirrors the Python line for line; one snapshot per meaningful step.
+function simulate(s, numRows) {
+  const out = [], n = s.length;
+  let rows = null, cur = null, down = null, char = null, k = -1;
+  const placed = [];                         // {r, down}: row and direction of travel for each placed char
+  const snap = (line, msg, extra = {}) => out.push({
+    line, msg, rows: rows ? [...rows] : null, cur, down, char, k, placed: placed.map(p => ({...p})), ...extra
+  });
+
+  const edge = numRows === 1 || numRows >= n;
+  snap(4, edge
+    ? (numRows === 1
+      ? `<b>numRows = 1</b>: with a single row there is nothing to zigzag.`
+      : `<b>numRows = ${numRows}</b> is at least <b>len(s) = ${n}</b>, so the letters fit in one straight column.`)
+    : `<b>numRows = ${numRows}</b> is more than 1 and less than <b>len(s) = ${n}</b>, so there is a real zigzag to follow.`,
+    {cmp: [`${numRows} == 1 or ${numRows} >= ${n}`, edge]});
+  if (edge) {
+    snap(5, `Return <b>s</b> unchanged: <b>${q(s.join(''))}</b>.`, {final: true, early: true, ans: s.join('')});
+    return out;
+  }
+  rows = Array(numRows).fill('');
+  snap(8, `Make <b>${numRows}</b> empty strings, one per row.`);
+  cur = 0;
+  snap(9, `Start on the top row: <b>current_row = 0</b>.`);
+  down = false;
+  snap(10, `<b>going_down = False</b> looks backwards, but row 0 is a boundary, so it flips before the first move.`);
+
+  for (k = 0; k < n; k++) {
+    char = s[k];
+    snap(12, `Next character: <b>${q(char)}</b>. We're on row <b>${cur}</b>.`, {reading: true});
+    rows[cur] += char;
+    placed.push({r: cur, down: k === 0 ? true : down});
+    snap(13, `Add ${q(char)} to the end of row ${cur}: <b>rows[${cur}] = ${q(rows[cur])}</b>.`, {added: cur});
+    const top = cur === 0, bottom = cur === numRows - 1;
+    snap(16, top ? `Row 0 is the <b>top</b>, so it's time to turn around.`
+      : bottom ? `Row ${cur} is the <b>bottom</b>, so it's time to turn around.`
+      : `Row ${cur} is in the middle, so keep going <b>${down ? 'down' : 'up'}</b>.`,
+      {cmp: [`${cur} == 0 or ${cur} == ${numRows - 1}`, top || bottom]});
+    if (top || bottom) {
+      down = !down;
+      snap(17, `Flip the direction: <b>going_down = ${py(down)}</b>. Now heading <b>${down ? 'down' : 'up'}</b>.`);
+    }
+    const from = cur;
+    cur += down ? 1 : -1;
+    snap(19, `Move ${down ? 'down' : 'up'} one row: <b>current_row</b> goes from ${from} to <b>${cur}</b>.` +
+      (k === n - 1 ? ` There are no characters left, so the loop ends.` : ''), {next: true});
+  }
+  k = n - 1;
+  let ans = '';
+  for (let r = 0; r < numRows; r++) {        // the join, shown one row at a time
+    ans += rows[r];
+    const last = r === numRows - 1;
+    snap(22, last
+      ? `Add row ${r}, <b>${q(rows[r])}</b>. All rows are joined: <b>${q(ans)}</b>.`
+      : `Join the rows from top to bottom. Row ${r} gives <b>${q(rows[r])}</b>.`,
+      {join: r, ans, final: last});
+  }
+  return out;
+}
+
+const W = 680;
+function pos(k) {                            // row and column of the k-th char in the drawing
+  const cyc = 2 * R - 2, m = k % cyc, base = Math.floor(k / cyc) * (R - 1);
+  return m < R ? {r: m, c: base} : {r: cyc - m, c: base + m - (R - 1)};
+}
+function draw(s) {
+  const n = S.length, cw = Math.min(40, (W - 28) / Math.max(n, 1)), box = cw - 4, x0 = (W - cw * n) / 2;
+  let h = `<text class="caption" x="${Math.max(4, x0 + 2)}" y="14">s</text>`;
+  S.forEach((c, k) => {
+    const cls = s.early ? '' : k === s.k && s.join === undefined ? 'cur' : k <= s.k ? 'read' : '';
+    h += `<g class="strip ${cls}"><rect x="${x0 + k * cw + 2}" y="22" width="${box}" height="${box}" rx="5"/>` +
+      `<text x="${x0 + k * cw + cw / 2}" y="${22 + box / 2 + 1}" font-size="${Math.max(12, box * 0.5)}">${show(c)}</text></g>`;
+  });
+  const top = 22 + box + 26;
+  if (R === 1 || R >= n) {
+    h += `<text class="note" x="${W / 2}" y="${top + 40}">${s.early ? 'No zigzag needed: the answer is s itself' : 'Is there a zigzag to follow?'}</text>`;
+    $('svg').setAttribute('viewBox', `0 0 ${W} ${top + 70}`);
+    $('svg').innerHTML = h;
+    return;
+  }
+  const rh = Math.max(32, Math.min(50, 300 / R));
+  let cols = 1;
+  for (let k = 0; k <= n; k++) cols = Math.max(cols, pos(k).c + 1);
+  const left = 112, colW = Math.min(84, (W - left - 26) / Math.max(cols - 1, 1));
+  const rad = Math.min(19, rh / 2 - 3, colW / 2 - 2);
+  const X = c => left + c * colW, Y = r => top + r * rh + rh / 2;
+  for (let r = 0; r < R; r++) {
+    const isCur = s.cur === r && s.join === undefined, joined = s.join !== undefined && r <= s.join;
+    h += `<rect class="band ${joined ? 'join' : isCur ? 'cur' : ''}" x="4" y="${top + r * rh + 1.5}" width="${W - 8}" height="${rh - 3}" rx="8"/>`;
+    h += `<text class="rowlabel ${isCur ? 'cur' : ''}" x="14" y="${Y(r) + 1}">row ${r}</text>`;
+    if (isCur && s.down !== null) {
+      const x = 76, y = Y(r), d = s.down ? 1 : -1;
+      h += `<path class="dir ${s.down ? 'down' : 'up'}" d="M${x} ${y - 9 * d}V${y + 9 * d}M${x - 6} ${y + 3 * d}L${x} ${y + 9 * d}L${x + 6} ${y + 3 * d}"/>`;
+    }
+  }
+  s.placed.forEach((p, k) => {
+    if (!k) return;
+    const a = pos(k - 1), b = pos(k);
+    h += `<line class="link ${p.down ? 'down' : 'up'}" x1="${X(a.c)}" y1="${Y(a.r)}" x2="${X(b.c)}" y2="${Y(b.r)}"/>`;
+  });
+  if (s.next || s.reading) {
+    const p = pos(s.placed.length);
+    h += `<circle class="spot" cx="${X(p.c)}" cy="${Y(p.r)}" r="${rad}"/>`;
+  }
+  s.placed.forEach((p, k) => {
+    const {r, c} = pos(k);
+    const cls = s.join !== undefined ? (r <= s.join ? 'joined' : p.down ? 'down' : 'up')
+      : k === s.k ? 'cur' : p.down ? 'down' : 'up';
+    h += `<g class="z ${cls}"><circle cx="${X(c)}" cy="${Y(r)}" r="${rad}"/><text x="${X(c)}" y="${Y(r) + 1}" font-size="${Math.max(12, rad * 0.95)}">${show(S[k])}</text></g>`;
+  });
+  $('svg').setAttribute('viewBox', `0 0 ${W} ${top + R * rh + 6}`);
+  $('svg').innerHTML = h;
+}
+
+function render() {
+  const s = steps[idx], p = steps[idx - 1];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', k + 1 === s.line));
+  $('msg').innerHTML = s.msg;
+  draw(s);
+
+  const val = v => v === null ? '–' : v;
+  const vars = [
+    ['char', t => t.char === null ? '–' : `"${t.char}"`],
+    ['current_row', t => val(t.cur)],
+    ['going_down', t => t.down === null ? '–' : py(t.down)],
+    ['numRows', () => R],
+  ];
+  $('vars').innerHTML = vars.map(([k, f]) =>
+    `<div class="var ${p && f(p) !== f(s) ? 'chg' : ''}"><div class="k">${k}</div><div class="v">${esc(f(s))}</div></div>`).join('');
+  $('cmp').innerHTML = s.cmp
+    ? `${esc(s.cmp[0])}  <span class="${s.cmp[1] ? 'yes' : 'no'}">${py(s.cmp[1])}</span>`
+    : '<span class="empty">no condition checked on this line</span>';
+
+  $('rows').innerHTML = s.rows
+    ? s.rows.map((t, r) => {
+        const cs = Array.from(t), joined = s.join !== undefined && r <= s.join;
+        return `<div class="r ${joined ? 'join' : s.join === undefined && s.cur === r ? 'cur' : ''}"><span class="k">rows[${r}]</span><span class="chs">` +
+          (cs.length ? cs.map((c, j) => `<span class="ch ${s.added === r && j === cs.length - 1 ? 'new' : ''}">${show(c)}</span>`).join('') : `<span class="empty">''</span>`) +
+          '</span></div>';
+      }).join('')
+    : `<span class="empty">${s.early ? 'never created: returned early' : 'not created yet'}</span>`;
+  $('answer').innerHTML = s.final ? `<div class="answer">return ${q(s.ans)}</div>`
+    : s.join !== undefined ? `<div class="building">${q(s.ans)} …</div>` : '';
+
+  $('slider').value = idx;
+  $('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  $('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +$('speed').value);
+}
+function load() {
+  stop();
+  let v;
+  try { v = parse($('input').value); }
+  catch (e) {
+    $('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${esc(e.message)}. Use the form <code>"PAYPALISHIRING", 3</code>.`;
+    return;
+  }
+  [S, R] = v;
+  steps = simulate(S, R);
+  $('slider').max = steps.length - 1;
+  go(0);
+}
+
+$('prev').onclick = () => { stop(); go(idx - 1); };
+$('next').onclick = () => { stop(); go(idx + 1); };
+$('reset').onclick = () => { stop(); go(0); };
+$('play').onclick = () => timer ? stop() : play();
+$('slider').oninput = e => { stop(); go(+e.target.value); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+$('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { $('input').value = b.dataset.t; load(); });
+$('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type === 'text')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>

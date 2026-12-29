@@ -70,6 +70,7 @@ const GROUPS = [
   {key: 'dp',       name: 'Dynamic Programming',     desc: 'build answers from smaller subproblems',      c: '#4f46e5', soft: '#e0e7ff'},
   {key: 'hash',     name: 'Hash Map & Prefix Sum',   desc: 'remember what you have seen, look it up in O(1)', c: '#65a30d', soft: '#ecfccb'},
   {key: 'stack',    name: 'Stack',                   desc: 'LIFO: push now, pop later (reverse to keep order)', c: '#a16207', soft: '#fef9c3'},
+  {key: 'sim',      name: 'Simulation',              desc: 'follow the rules one step at a time',         c: '#78350f', soft: '#f5e6d8'},
   {key: 'sysdesign', name: 'System Design',          desc: 'architecture write-ups with charts',          c: '#0891b2', soft: '#cffafe'},
 ];
 
@@ -126,6 +127,8 @@ const PROBLEMS = [
   {n: 560, title: 'Subarray Sum Equals K', slug: 'subarray-sum-equals-k', g: 'hash', tech: 'Prefix sum + hash map', tags: ['prefix sum', 'hash map', 'array']},
   // Stack
   {n: null, title: 'Flatten a Nested List (iterative)', slug: 'flatten-nested-list-iterative', g: 'stack', tech: 'Iterative stack + reversed()', tags: ['stack', 'reversed', 'nested list']},
+  // Simulation
+  {n: 6, title: 'Zigzag Conversion', slug: 'zigzag-conversion', g: 'sim', tech: 'Row-by-row simulation (flip direction at the edges)', tags: ['string', 'direction flag']},
   // System Design
   {n: null, title: 'Discord-style Chat on Elixir / Phoenix', slug: 'system-design/discord-chat-elixir-phoenix', g: 'sysdesign', tech: 'Phoenix Channels + one GenServer per guild', tags: ['Elixir', 'WebSockets', 'fan-out']},
 ];
