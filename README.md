@@ -37,7 +37,7 @@ open index.html        # macOS; on Linux use xdg-open, on Windows use start
 
 Playback speed can be slow, normal or fast.
 
-Some problems have more than one solution. [98](validate-binary-search-tree.html) and [145](binary-tree-postorder-traversal.html) have a tab for each, and 207 has two pages: [BFS](course-schedule.html) and [DFS](course-schedule-dfs.html).
+Some problems have more than one solution. [46](permutations.html), [98](validate-binary-search-tree.html) and [145](binary-tree-postorder-traversal.html) have a tab for each, and 207 has two pages: [BFS](course-schedule.html) and [DFS](course-schedule-dfs.html).
 
 ## Problems
 
@@ -62,7 +62,7 @@ Some problems have more than one solution. [98](validate-binary-search-tree.html
 
 | # | Problem | Technique |
 |---|---|---|
-| 46 | [Permutations](permutations.html) | Backtracking with a used[] array |
+| 46 | [Permutations](permutations.html) | Backtracking with a used[] array, or in-place swaps |
 | 77 | [Combinations](combinations.html) | Backtracking with pruning |
 
 ### Two Pointers

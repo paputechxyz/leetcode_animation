@@ -15,8 +15,11 @@
   header{padding:18px 28px 6px}
   h1{margin:0;font-size:22px}
   header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .tab{font-size:13.5px;padding:7px 14px;border-radius:999px}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
   #treeSvg{width:100%;height:380px;display:block}
   .band{fill:transparent}
@@ -36,6 +39,24 @@
   .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
   .node.skip circle{fill:var(--red-soft);stroke:var(--red);stroke-dasharray:4 3}
   .node.skip text{fill:var(--red)}
+  .pill rect{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .3s}
+  .pill text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .pill .open{fill:#b8b0a4}
+  .pill.onstack rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .pill.found rect{fill:var(--green-soft);stroke:var(--green);stroke-width:3.5}
+  .pill.found text,.pill.found .open{fill:#166534}
+  .pill.done rect{fill:var(--gray-soft);stroke:var(--gray)}
+  .pill.done text{fill:#94a3b8}
+  .pill.active rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .pill.active .open{fill:#c49a4a}
+  .elabel{font:600 11px Menlo,monospace;text-anchor:middle;fill:#a8a29e;stroke:#fff;stroke-width:4px;paint-order:stroke}
+  .elabel.cur{fill:#b45309;stroke:#fffbeb}
+  .edge.noop{stroke:#94a3b8;stroke-width:2;stroke-dasharray:5 4}
+  .node.noop circle{fill:#fff;stroke:#94a3b8;stroke-dasharray:4 3;stroke-width:2.5}
+  .node.noop text{fill:#94a3b8}
+  .cmt{color:#a8a29e;font-style:italic}
+  .cmp{margin-top:10px;font:13px Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;min-height:35px}
+  .cmp b{color:#b45309}
   .combo{font:700 10px Menlo,monospace;text-anchor:middle;fill:#166534}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
   .legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-2px;border:2px solid}
@@ -68,6 +89,7 @@
   .frame .st .ok{color:var(--green)}
   .empty{color:var(--muted);font-style:italic;font-size:14px}
   .sub{font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+  .sub code{text-transform:none}
   .sub:first-of-type{margin-top:0}
   .arr{display:grid;grid-template-columns:62px repeat(var(--n),48px);gap:4px 6px;align-items:center}
   .rl{font:12px Menlo,monospace;color:var(--muted);text-align:right;padding-right:4px}
@@ -91,6 +113,7 @@
   .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
   button:hover{background:#f3f0ea}
+  button.tab.on:hover{background:var(--ink)}
   button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
   input[type=range]{flex:1;min-width:160px}
   input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:180px}
@@ -102,51 +125,38 @@
 </head>
 <body>
 <header>
-  <h1>46. Permutations — Backtracking with a <code>used[]</code> array</h1>
-  <p>Fill <code>path</code> one position at a time. At each position, try <b>every</b> number that isn't <code>used</code> yet, recurse, then <b>undo</b> (pop + unmark) so the next choice starts clean. A full <code>path</code> is one permutation.</p>
+  <h1>46. Permutations — Backtracking with a <code>used[]</code> array, or in-place swaps</h1>
+  <p>Fill one position at a time with <b>every</b> number that's still available, recurse, then <b>undo</b> so the next choice starts clean. A tracks the choices in <code>path</code> and <code>used</code>; B swaps the choice into place inside <code>nums</code>.</p>
+  <div class="tabs">
+    <button class="tab" data-m="A">Solution A · used[] array</button>
+    <button class="tab" data-m="B">Solution B · in-place swaps</button>
+  </div>
 </header>
 
 <div class="wrap">
   <div class="panel">
-    <h2>Recursion tree <span style="text-transform:none;letter-spacing:0">(each node = the number just appended to <code>path</code>)</span></h2>
+    <h2>Recursion tree <span style="text-transform:none;letter-spacing:0"><span id="treeNote"></span></span></h2>
     <svg id="treeSvg"></svg>
-    <div class="legend">
-      <span class="lg-active">current call / number being chosen</span>
-      <span class="lg-stack">on the current path (call waiting)</span>
-      <span class="lg-seen">full path → appended to res</span>
-      <span class="lg-hidden">finished, undone</span>
-      <span class="lg-red">used[i] is True → continue</span>
-    </div>
+    <div class="legend" id="legend"></div>
     <div class="msg" id="msg"></div>
   </div>
 
   <div class="panel">
-    <h2>Code (your solution)</h2>
+    <h2>Code (your solution <span id="codeTag"></span>)</h2>
     <pre class="code" id="code"></pre>
-    <div class="idea">
-      <b>Order matters here, so every call loops over all of <code>nums</code></b> from index 0, unlike Combinations,
-      which starts at <code>start</code>. <code>[1,2]</code> and <code>[2,1]</code> are both answers.<br>
-      <b><code>used[i]</code> stops a number from appearing twice in one path.</b> Indexes already in <code>path</code> are skipped with <code>continue</code>.<br>
-      <b>Undo in reverse order.</b> <code>path.pop()</code> and <code>used[i] = False</code> put the state back exactly as it was before choosing <code>nums[i]</code>,
-      so the next loop iteration sees a clean slate.<br>
-      <b><code>path.copy()</code></b> saves a snapshot; <code>path</code> itself keeps changing.
-    </div>
-    <div class="cx">
-      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n·n!)</span>
-        <span class="cxw">There are n! permutations (n = len(nums)), each copied in O(n). The tree has fewer than e·n! calls in total, and each runs an O(n) loop over <code>used</code>, so the total is still O(n·n!).</span></div>
-      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
-        <span class="cxw">Extra memory is the recursion stack (n deep), <code>path</code> (≤ n) and <code>used</code> (n). The output holds n! lists of length n, so O(n·n!) if you count it.</span></div>
-    </div>
+    <div class="idea" id="idea"></div>
+    <div class="cx" id="cx"></div>
   </div>
 
   <div class="bottom">
     <div class="panel"><h2>Call stack</h2><div class="stack" id="stack"></div></div>
     <div class="panel">
-      <div class="sub"><code>nums</code> / <code>used</code> (loop index <code>i</code> of the top call)</div>
+      <div class="sub" id="arrTitle"></div>
       <div class="arr" id="arr"></div>
-      <div class="sub"><code>path</code></div>
+      <div id="cmp"></div>
+      <div class="sub" id="pathTitle"></div>
       <div class="pathrow" id="path"></div>
-      <div class="sub"><code>res</code></div>
+      <div class="sub" id="resTitle"></div>
       <div class="rlist" id="result"></div>
       <div id="answer"></div>
     </div>
@@ -178,7 +188,8 @@
 </div>
 
 <script>
-const CODE = [
+const CODES = {
+A: [
   `<span class="kw">class</span> <span class="ty">Solution</span>:`,
   `    <span class="kw">def</span> <span class="fn">permute</span>(self, nums: <span class="ty">list</span>[<span class="ty">int</span>]) -> <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]]:`,
   `        res: <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]] = []`,
@@ -202,11 +213,89 @@ const CODE = [
   ``,
   `        backtrack()`,
   `        <span class="kw">return</span> res`,
-];
+],
+B: [
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">permute</span>(self, nums: <span class="ty">list</span>[<span class="ty">int</span>]) -> <span class="ty">list</span>[<span class="ty">list</span>[<span class="ty">int</span>]]:`,
+  `<span class="cmt">        """</span>`,
+  `<span class="cmt">                  [1,2,3]</span>`,
+  `<span class="cmt">      [1,2,x] [2,1,x] [3,x,1] [2,x,x] [x,2,x] [x,x,2] [3,x,x] [x,3,x] [x,x,3]</span>`,
+  ``,
+  `<span class="cmt">      runtime: </span>`,
+  `<span class="cmt">        """</span>`,
+  ``,
+  `        output = []`,
+  ``,
+  `        <span class="kw">def</span> <span class="fn">dfs</span>(j):`,
+  `            <span class="kw">if</span> j == len(nums) - <span class="num">1</span>:`,
+  `                output.append(nums[:])`,
+  `            `,
+  `            <span class="kw">for</span> i <span class="kw">in</span> range(j,len(nums)):`,
+  `                nums[i], nums[j] = nums[j], nums[i]`,
+  `                dfs(j+<span class="num">1</span>)`,
+  `                nums[i], nums[j] = nums[j], nums[i]`,
+  `        dfs(<span class="num">0</span>)`,
+  `        <span class="kw">return</span> output`,
+],
+};
+const IDEAS = {
+A: `
+      <b>Order matters here, so every call loops over all of <code>nums</code></b> from index 0, unlike Combinations,
+      which starts at <code>start</code>. <code>[1,2]</code> and <code>[2,1]</code> are both answers.<br>
+      <b><code>used[i]</code> stops a number from appearing twice in one path.</b> Indexes already in <code>path</code> are skipped with <code>continue</code>.<br>
+      <b>Undo in reverse order.</b> <code>path.pop()</code> and <code>used[i] = False</code> put the state back exactly as it was before choosing <code>nums[i]</code>,
+      so the next loop iteration sees a clean slate.<br>
+      <b><code>path.copy()</code></b> saves a snapshot; <code>path</code> itself keeps changing.
+`,
+B: `
+      <b><code>nums</code> is both the input and the workspace.</b> In <code>dfs(j)</code>, everything before index <code>j</code> is already
+      chosen, and everything from <code>j</code> on is still available. That split replaces <code>path</code> and <code>used</code>.<br>
+      <b>Swapping makes the choice.</b> Swapping <code>nums[i]</code> with <code>nums[j]</code> puts number <code>i</code> in position <code>j</code>
+      and keeps the old one available further right. <code>i = j</code> means "keep the number that's already here".<br>
+      <b>The same swap undoes it</b>, so every loop turn starts from the same array.<br>
+      <b>Why save at <code>len(nums) - 1</code>?</b> With one number left, there's only one place it can go. There's no <code>return</code> after the append,
+      so the loop still runs once: it swaps the last number with itself and calls <code>dfs(len(nums))</code>, which does nothing. That's harmless.<br>
+      <b><code>nums[:]</code></b> saves a copy; <code>nums</code> itself keeps changing.
+`,
+};
+const CXS = {
+A: `
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n·n!)</span>
+        <span class="cxw">There are n! permutations (n = len(nums)), each copied in O(n). The tree has fewer than e·n! calls in total, and each runs an O(n) loop over <code>used</code>, so the total is still O(n·n!).</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw">Extra memory is the recursion stack (n deep), <code>path</code> (≤ n) and <code>used</code> (n). The output holds n! lists of length n, so O(n·n!) if you count it.</span></div>
+`,
+B: `
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n·n!)</span>
+        <span class="cxw">There are n! permutations (n = len(nums)), each copied in O(n). There are fewer than e·n! calls in total, and each choice costs only two O(1) swaps, so the copying dominates. Best and worst case are the same.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw">Extra memory is only the recursion stack, at most n + 1 calls deep. Swapping inside <code>nums</code> means no <code>path</code> or <code>used</code>. The output holds n! lists of length n, so O(n·n!) if you count it.</span></div>
+`,
+};
+const LEGENDS = {
+A: `
+      <span class="lg-active">current call / number being chosen</span>
+      <span class="lg-stack">on the current path (call waiting)</span>
+      <span class="lg-seen">full path → appended to res</span>
+      <span class="lg-hidden">finished, undone</span>
+      <span class="lg-red">used[i] is True → continue</span>
+`,
+B: `
+      <span class="lg-active">current call / choice being made</span>
+      <span class="lg-stack">on the current path (call waiting)</span>
+      <span class="lg-seen">saved to output</span>
+      <span class="lg-hidden">finished, swapped back</span>
+`,
+};
+const TEXTS = {
+  A: {codeTag: 'A: used[] array', treeNote: '(each node = the number just appended to <code>path</code>)',
+      arrTitle: '<code>nums</code> / <code>used</code> (loop index <code>i</code> of the top call)', pathTitle: '<code>path</code>', resTitle: '<code>res</code>'},
+  B: {codeTag: 'B: in-place swaps', treeNote: '(each node = <code>nums</code> after the swap; dark = position fixed)',
+      arrTitle: '<code>nums</code> (<code>i</code> and <code>j</code> of the top call)', pathTitle: 'fixed so far: <code>nums[:j]</code>', resTitle: '<code>output</code>'},
+};
 const codeEl = document.getElementById('code');
-codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
 
-let nodes = [], steps = [], idx = 0, timer = null, NUMS = [], rowH = 0, R = 20;
+let MODE = 'A', nodes = [], steps = [], idx = 0, timer = null, NUMS = [], rowH = 0, R = 20;
 const fmt = a => '[' + a.join(',') + ']';
 const py = b => b ? 'True' : 'False';
 
@@ -218,7 +307,7 @@ function parse(str) {
   return arr;
 }
 
-function simulate(nums) {
+function simulateA(nums) {
   nodes = [];
   const n = nums.length;
   const mk = (val, depth, parent) => {
@@ -277,6 +366,71 @@ function simulate(nums) {
   return out;
 }
 
+// Mirrors Solution B line for line. The input is copied because the Python changes nums in place.
+function simulateB(input) {
+  nodes = [];
+  const nums = [...input], n = nums.length, output = [], stack = [];
+  const mk = (depth, parent, i) => {
+    const nd = {id: nodes.length, val: depth ? nums[depth - 1] : null, arr: [...nums], i, depth, parent, children: [], resIdx: null};
+    nodes.push(nd);
+    if (parent !== null) nodes[parent].children.push(nd.id);
+    return nd;
+  };
+  const snap = (line, msg, extra = {}) => out.push({
+    line: [].concat(line), msg, vis: nodes.length, stack: stack.map(f => ({...f})), nums: [...nums],
+    res: output.map(r => [...r]), ...extra
+  });
+  const out = [];
+  const swap = (i, j) => { [nums[i], nums[j]] = [nums[j], nums[i]]; };
+
+  const root = mk(0, null, null);
+  snap(10, `<b>output = []</b>. There is no <code>path</code> or <code>used</code>: the choices are made inside <code>nums</code> itself.`);
+  snap(20, `Start the search: <b>dfs(0)</b> chooses the number for position 0.`);
+
+  function dfs(j, node) {
+    const f = {node: node.id, j, i: null, status: 'check'};
+    stack.push(f);
+    if (j === n - 1) {
+      node.resIdx = output.length;
+      output.push([...nums]);
+      f.status = 'saved';
+      snap([13, 14], `j = ${j} == len(nums) − 1 ✓ Only one number is left, so its place is settled. Save a <b>copy</b>: output.append(<b>${fmt(nums)}</b>). That's permutation #${output.length}.`, {appended: output.length - 1});
+    } else if (j === n) {
+      snap([13, 16], `<b>dfs(${j})</b>: j is past the last index. ${j} ≠ ${n - 1}, and range(${j}, ${n}) is empty → nothing to do, so it returns.`, {noop: node.id});
+      stack.pop();
+      return;
+    } else {
+      snap(13, `<b>dfs(${j})</b>: ${j} ≠ ${n - 1}, so more than one number is still open. Try each of <b>${fmt(nums.slice(j))}</b> in position <b>${j}</b>.`);
+    }
+    f.status = 'loop';
+    for (let i = j; i < n; i++) {
+      f.i = i;
+      const leaf = j === n - 1, before = [...nums];
+      swap(i, j);
+      const child = leaf ? node : mk(j + 1, node.id, i);
+      snap([16, 17], leaf
+        ? `There's no <code>return</code> after the append, so the loop still runs once: i = j = ${j}. <b>${nums[j]}</b> swaps with itself and nothing changes.`
+        : i === j
+          ? `i = ${i} = j: swap <b>${nums[j]}</b> with itself. This choice <b>keeps ${nums[j]}</b> in position ${j}.`
+          : `i = ${i}: swap nums[${i}] and nums[${j}] → <b>${fmt(nums)}</b>. Now <b>${nums[j]}</b> is in position ${j}.`,
+        {focus: child.id, cur: [i, j], before});
+      if (!leaf) snap(18, `Position ${j} is fixed. Recurse: <b>dfs(${j + 1})</b> to fill position ${j + 1}.`, {focus: child.id, cur: [i, j]});
+      dfs(j + 1, child);
+      const was = [...nums];
+      swap(i, j);
+      snap(19, (i === j
+        ? `Back in dfs(${j}). Undo: ${nums[j]} swaps with itself again, so nums is still <b>${fmt(nums)}</b>.`
+        : `Back in dfs(${j}). Undo with the same swap: nums is <b>${fmt(nums)}</b> again, as it was before this choice.`) +
+        (i < n - 1 ? ' Try the next i.' : ' That was the last i, so this call <b>returns</b>.'), {cur: [i, j], before: was});
+    }
+    stack.pop();
+  }
+
+  dfs(0, root);
+  snap(21, `Search finished, and nums is back to <b>${fmt(nums)}</b>. Return <b>${output.length}</b> permutation${output.length === 1 ? '' : 's'}: <b>${output.map(fmt).join(', ')}</b>.`, {final: true});
+  return out;
+}
+
 const W = 640, H = 380, PADY = 40, LEFT = 86, RIGHT = 24;
 function layout() {
   let x = 0;
@@ -310,7 +464,7 @@ function render() {
   for (let d = 0; d <= NUMS.length; d++) {
     const y = PADY + d * rowH, cur = curDepth === d && !s.final;
     html += `<rect class="band ${cur ? 'cur' : ''}" x="4" y="${y - Math.min(26, rowH / 2)}" width="${W - 8}" height="${Math.min(52, rowH)}" rx="10"/>`;
-    html += `<text class="bandlabel ${cur ? 'cur' : ''}" x="10" y="${y + 4}">len(path)=${d}</text>`;
+    html += `<text class="bandlabel ${cur ? 'cur' : ''}" x="10" y="${y + 4}">${MODE === 'A' ? 'len(path)' : 'j'}=${d}</text>`;
   }
   const shown = nodes.filter(nd => nd.id < s.vis);
   shown.forEach(nd => {
@@ -329,14 +483,33 @@ function render() {
     ghost = `<g class="node skip"><circle cx="${gx}" cy="${gy}" r="${Math.max(11, R * 0.75)}"/><text x="${gx}" y="${gy}" font-size="${fs * 0.85}">${NUMS[s.skip.i]}</text></g>` +
       `<text x="${gx}" y="${gy + Math.max(11, R * 0.75) + 12}" text-anchor="middle" font-size="11" fill="#e11d48">used ✗</text>`;
   }
+  const pills = MODE === 'B' && NUMS.length <= 3;
+  if (pills) shown.forEach(nd => {
+    if (nd.parent === null) return;
+    const p = nodes[nd.parent];
+    html += `<text class="elabel ${nd.id === active && !s.final ? 'cur' : ''}" x="${(p.px + nd.px) / 2}" y="${(p.py + nd.py) / 2 + 4}">i=${nd.i}</text>`;
+  });
+  if (s.noop !== undefined) {   // dfs(len(nums)): a call that does nothing
+    const p = nodes[s.noop], gy = PADY + NUMS.length * rowH, gr = Math.min(14, R);
+    html += `<line class="edge noop" x1="${p.px}" y1="${p.py}" x2="${p.px}" y2="${gy}"/>`;
+    ghost = `<g class="node noop"><circle cx="${p.px}" cy="${gy}" r="${gr}"/><text x="${p.px}" y="${gy}" font-size="${gr}">∅</text></g>` +
+      `<text x="${Math.max(LEFT + 20, Math.min(W - 60, p.px))}" y="${gy + gr + 13}" text-anchor="middle" font-size="11" fill="#78716c">nothing to do</text>`;
+  }
   shown.forEach(nd => {
     let cls = 'done';
     if (nd.id === active && !s.final) cls = 'active';
     else if (nd.resIdx !== null && nd.resIdx < s.res.length) cls = 'found';
     else if (onStack.has(nd.id) || nd.id === s.focus) cls = 'onstack';
+    if (pills) {
+      const len = nd.arr.join(' ').length, pw = 88, ph = 32, pf = Math.min(17, (pw - 12) / (len * 0.61));
+      const fixed = nd.resIdx !== null ? nd.arr.length : nd.depth;
+      const t = nd.arr.map((v, k) => `<tspan class="${k < fixed ? '' : 'open'}">${k ? ' ' : ''}${v}</tspan>`).join('');
+      html += `<g class="pill ${cls}"><rect x="${nd.px - pw / 2}" y="${nd.py - ph / 2}" width="${pw}" height="${ph}" rx="9"/><text x="${nd.px}" y="${nd.py + 1}" font-size="${pf}" xml:space="preserve">${t}</text></g>`;
+      return;
+    }
     const label = nd.parent === null ? '[ ]' : nd.val;
     html += `<g class="node ${cls}"><circle cx="${nd.px}" cy="${nd.py}" r="${R}"/><text x="${nd.px}" y="${nd.py}" font-size="${nd.parent === null ? fs * 0.8 : fs}">${label}</text></g>`;
-    if (cls === 'found' && NUMS.length <= 3) html += `<text class="combo" x="${nd.px}" y="${nd.py + R + 13}">${fmt(s.res[nd.resIdx])}</text>`;
+    if (MODE === 'A' && cls === 'found' && NUMS.length <= 3) html += `<text class="combo" x="${nd.px}" y="${nd.py + R + 13}">${fmt(s.res[nd.resIdx])}</text>`;
   });
   html += ghost;
   document.getElementById('treeSvg').innerHTML = html;
@@ -344,13 +517,27 @@ function render() {
   // call stack
   document.getElementById('stack').innerHTML = s.stack.length
     ? s.stack.map((f, k) => {
-        const p = s.path.slice(0, f.plen);
         const st = f.status === 'saved' ? '<span class="ok">saved ✓</span>'
           : f.i !== null ? `<span class="run">i=${f.i} …</span>` : 'check len';
-        return `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>backtrack()  path=${fmt(p)}</span><span class="st">${st}</span></div>`;
+        const call = MODE === 'A' ? `backtrack()  path=${fmt(s.path.slice(0, f.plen))}` : `dfs(${f.j})`;
+        const what = MODE === 'B' && f.j === NUMS.length ? 'nothing to do' : st;
+        return `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>${call}</span><span class="st">${what}</span></div>`;
       }).join('')
     : '<span class="empty">no active calls</span>';
 
+  if (MODE === 'A') renderA(s, top); else renderB(s, top);
+
+  // res / output
+  document.getElementById('result').innerHTML = s.res.length
+    ? s.res.map((r, j) => `<span class="rcombo ${s.appended === j ? 'new' : ''}">${fmt(r)}</span>`).join('')
+    : '<span class="empty">[]</span>';
+  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return [${s.res.map(fmt).join(',')}]</div>` : '';
+
+  document.getElementById('slider').value = idx;
+  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function renderA(s, top) {
   // nums / used
   const arr = document.getElementById('arr');
   arr.style.setProperty('--n', NUMS.length);
@@ -370,15 +557,27 @@ function render() {
   let ph = s.path.map(v => `<div class="pc">${v}</div>`).join('');
   for (let j = s.path.length; j < NUMS.length; j++) ph += '<div class="ps"></div>';
   document.getElementById('path').innerHTML = ph;
+  document.getElementById('cmp').innerHTML = '';
+}
 
-  // res
-  document.getElementById('result').innerHTML = s.res.length
-    ? s.res.map((r, j) => `<span class="rcombo ${s.appended === j ? 'new' : ''}">${fmt(r)}</span>`).join('')
-    : '<span class="empty">[]</span>';
-  document.getElementById('answer').innerHTML = s.final ? `<div class="answer">return [${s.res.map(fmt).join(',')}]</div>` : '';
+function renderB(s, top) {
+  // nums with the i and j pointers; everything before j is fixed
+  const arr = document.getElementById('arr'), n = NUMS.length;
+  arr.style.setProperty('--n', n);
+  const j = top ? top.j : null, i = top ? top.i : null, cur = s.cur || [];
+  const tag = k => [i === k ? 'i' : '', j === k ? 'j' : ''].filter(Boolean).join('=');
+  let ah = '<span></span>' + s.nums.map((_, k) => `<span class="ptr">${tag(k) ? tag(k) + ' ↓' : ''}</span>`).join('');
+  ah += '<span class="rl">nums</span>' + s.nums.map((v, k) =>
+    `<div class="nc ${cur.includes(k) ? 'cur' : j !== null && k < j ? 'used' : ''}">${v}</div>`).join('');
+  ah += '<span></span>' + s.nums.map((_, k) => `<span class="ix">[${k}]</span>`).join('');
+  arr.innerHTML = ah;
+  const [a, b] = cur;
+  document.getElementById('cmp').innerHTML = `<div class="cmp">${s.before
+    ? (a === b ? `nums[${a}] ⇄ itself: no change` : `nums[${a}] ⇄ nums[${b}]: ${fmt(s.before)} → <b>${fmt(s.nums)}</b>`)
+    : '<span class="empty">no swap on this step</span>'}</div>`;
 
-  document.getElementById('slider').value = idx;
-  document.getElementById('stepno').textContent = `${idx + 1} / ${steps.length}`;
+  const k = j === null ? 0 : j;
+  document.getElementById('path').innerHTML = s.nums.map((v, x) => x < k ? `<div class="pc">${v}</div>` : '<div class="ps"></div>').join('');
 }
 
 function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
@@ -397,7 +596,22 @@ function load() {
     return;
   }
   NUMS = nums;
-  steps = simulate(nums);
+  run();
+}
+function setMode(m) {
+  MODE = m;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  codeEl.innerHTML = CODES[m].map(l => `<div>${l}</div>`).join('');
+  document.getElementById('idea').innerHTML = IDEAS[m];
+  document.getElementById('cx').innerHTML = CXS[m];
+  document.getElementById('legend').innerHTML = LEGENDS[m];
+  Object.entries(TEXTS[m]).forEach(([id, t]) => { document.getElementById(id).innerHTML = t; });
+  run();
+}
+function run() {
+  stop();
+  steps = {A: simulateA, B: simulateB}[MODE](NUMS);
+  if (MODE === 'B') document.getElementById('treeNote').innerHTML = NUMS.length <= 3 ? TEXTS.B.treeNote : '(each node = the number just placed at position <code>j − 1</code>)';
   layout();
   document.getElementById('slider').max = steps.length - 1;
   go(0);
@@ -410,6 +624,7 @@ document.getElementById('play').onclick = () => timer ? stop() : play();
 document.getElementById('slider').oninput = e => { stop(); go(+e.target.value); };
 document.getElementById('speed').onchange = () => { if (timer) { stop(); play(); } };
 document.getElementById('build').onclick = load;
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.preset').forEach(b => b.onclick = () => { document.getElementById('input').value = b.dataset.t; load(); });
 document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(); };
 document.addEventListener('keydown', e => {
@@ -418,7 +633,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
   else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
 });
-load();
+NUMS = parse(document.getElementById('input').value);
+setMode(CODES[location.hash.slice(1)] ? location.hash.slice(1) : 'A');
 </script>
 </body>
 </html>
