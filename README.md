@@ -2,7 +2,7 @@
 
 Step-by-step animations of Python solutions to LeetCode problems. Watch the data structure change while the matching line of code lights up.
 
-There are 42 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
+There are 43 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
 
 ## Getting started
 
@@ -122,6 +122,7 @@ Some problems have more than one solution. [46](permutations.html), [98](validat
 | # | Problem | Technique |
 |---|---|---|
 | 274 | [H-Index](h-index.html) | Sort descending, then grow h |
+| ★ | [Insertion Sort](insertion-sort.html) | Shift larger values right, then insert |
 
 ### Quickselect & Partition
 

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Insertion Sort — Shift and Insert Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h2 code,.panel h2 .plain{text-transform:none;letter-spacing:0}
+  .wide{grid-column:1 / -1}
+  #svg{width:100%;height:auto;display:block}
+
+  .cell rect{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .25s}
+  .cell text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .cell .dup{font-size:11px;font-weight:600;fill:#78716c}
+  .cell.sorted rect{fill:var(--green-soft);stroke:var(--green)}
+  .cell.sorted text{fill:#166534}
+  .cell.shifted rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .cell.cmp rect{fill:var(--purple-soft);stroke:var(--purple);stroke-width:4}
+  .cell.hole rect{fill:#fffbeb;stroke:var(--amber);stroke-dasharray:5 4}
+  .cell.hole text{fill:#d6cfc4}
+  .cell.key rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .cell.key text{fill:#b45309}
+  .ix{font:11px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .tag text{font:700 11.5px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#fff}
+  .keylabel{font:700 13px Menlo,monospace;fill:#b45309;text-anchor:end;dominant-baseline:central}
+  .drop{stroke:var(--amber);stroke-width:2.5;stroke-dasharray:4 4}
+  .move{fill:none;stroke:var(--blue);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+  .bracket{fill:none;stroke:var(--green);stroke-width:2.5}
+  .blabel{font:600 12px sans-serif;fill:var(--green);text-anchor:middle}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-key::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-cmp::before{background:var(--purple-soft);border-color:var(--purple)!important}
+  .lg-shift::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-hole::before{background:#fffbeb;border-color:var(--amber)!important;border-style:dashed!important}
+  .lg-sorted::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-new::before{background:#fff;border-color:#94a3b8!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.nu{color:#c2410c}.cm{color:#a8a29e;font-style:italic}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:66px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed;white-space:nowrap}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .vars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .var{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4;min-width:0}
+  .var .k{font:12px Menlo,monospace;color:var(--muted);white-space:nowrap}
+  .var .v{font:700 20px Menlo,monospace;overflow-wrap:anywhere}
+  .var.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .cmpbox{margin-top:10px;font:13.5px Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;line-height:1.6;min-height:60px}
+  .cmpbox .yes{color:#1d4ed8;font-weight:700} .cmpbox .no{color:var(--green);font-weight:700}
+  .real{margin-top:10px;font:13.5px Menlo,monospace;overflow-wrap:anywhere}
+  .real b{color:#b45309}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .scroll{overflow-x:auto}
+  table.hist{border-collapse:collapse;font:12.5px Menlo,monospace;width:100%}
+  table.hist th{font:600 11px sans-serif;letter-spacing:.03em;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  table.hist td{padding:3px 6px;border-bottom:1px solid #f1ede5;white-space:nowrap}
+  table.hist tr.cur td{background:var(--amber-soft)}
+  table.hist .done{color:#166534;font-weight:700}
+  table.hist .rest{color:#a8a29e}
+  .answer{margin-top:12px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s;overflow-wrap:anywhere}
+  @keyframes pop{from{transform:scale(.95);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:220px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+  @media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Insertion Sort — Shift larger values right, then insert</h1>
+  <p>Like sorting a hand of cards. Everything left of <code>i</code> is already in order. Lift out the next number, slide the larger ones <b>one place right</b>, and drop it into the gap.</p>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <div class="panel">
+      <h2>Array <span class="plain">(the lifted number is <code>key</code>)</span></h2>
+      <svg id="svg"></svg>
+      <div class="legend">
+        <span class="lg-key">key, being placed</span>
+        <span class="lg-cmp">nums[j], compared with key</span>
+        <span class="lg-shift">shifted right this round</span>
+        <span class="lg-hole">the gap: old value, will be overwritten</span>
+        <span class="lg-sorted">in order so far</span>
+        <span class="lg-new">not reached yet</span>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="panel">
+      <h2>Variables</h2>
+      <div class="vars" id="vars"></div>
+      <div class="cmpbox" id="cmp"></div>
+      <div class="real" id="real"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b>Why save <code>key</code> first?</b> The first shift writes over <code>nums[i]</code>. Without the copy in <code>key</code>, that number would be lost.</p>
+      <p><b>Why <code>nums[j + 1] = key</code>?</b> The loop stops when <code>nums[j]</code> is not larger than <code>key</code>, or when <code>j</code> is −1. Either way, the gap is one place to the right of <code>j</code>.</p>
+      <p><b>Why check <code>j &gt;= 0</code> first?</b> <code>and</code> stops at the first False. When <code>j</code> is −1, <code>nums[j]</code> is never read. In Python <code>nums[-1]</code> is the last item, so without this check the loop could wrap around to the end of the list.</p>
+      <p><b>Why <code>&gt;</code> and not <code>&gt;=</code>?</b> Equal numbers don't move past each other, so they keep their original order. That is what <b>stable</b> means. Repeated numbers here are marked a, b, c so you can see it.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n²)</span>
+        <span class="cxw">n = len(nums). Worst case is reverse order: every number shifts past all the earlier ones, n(n − 1)/2 shifts in total. An average (random) order takes about half that, still O(n²). Best case is O(n), already sorted: one failed check per number and no shifts. Nearly sorted lists are close to that.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(1)</span>
+        <span class="cxw">Only <code>i</code>, <code>j</code> and <code>key</code> are stored, whatever n is. The list is sorted in place, so there's no second list and no recursion.</span></div>
+    </div>
+  </div>
+
+  <div class="panel wide">
+    <h2>Each value of <code>i</code></h2>
+    <div class="scroll" id="hist"></div>
+    <div id="answer"></div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0" aria-label="Step">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed" aria-label="Speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint" for="input">nums:</label>
+    <input type="text" id="input" value="[5,2,4,6,1,2]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[5,2,3,1]">[5,2,3,1] (→ [1,2,3,5])</button>
+    <button class="preset" data-t="[5,1,1,2,0,0]">[5,1,1,2,0,0] (→ [0,0,1,1,2,5])</button>
+    <button class="preset" data-t="[1,2,3,4,5]">sorted: best case, 0 shifts</button>
+    <button class="preset" data-t="[5,4,3,2,1]">reversed: worst case, 10 shifts</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">def</span> <span class="fn">insertion_sort</span>(nums):`,
+  `    <span class="cm">"""O(n^2) time (O(n) if nearly sorted), O(1) space, stable."""</span>`,
+  `    <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">1</span>, <span class="fn">len</span>(nums)):`,
+  `        key = nums[i]`,
+  `        j = i - <span class="nu">1</span>`,
+  `        <span class="kw">while</span> j &gt;= <span class="nu">0</span> <span class="kw">and</span> nums[j] &gt; key:`,
+  `            nums[j + <span class="nu">1</span>] = nums[j]`,
+  `            j -= <span class="nu">1</span>`,
+  `        nums[j + <span class="nu">1</span>] = key`,
+  `    <span class="kw">return</span> nums`,
+];
+const $ = id => document.getElementById(id);
+const codeEl = $('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+const MAX = 10;
+let N = 0, steps = [], idx = 0, timer = null;
+const vals = a => a.map(e => e.v);
+const fmt = a => '[' + a.join(', ') + ']';
+
+function parse(str) {
+  const t = str.trim();
+  const a = JSON.parse(t.startsWith('[') ? t : '[' + t + ']');
+  if (!Array.isArray(a) || a.some(v => !Number.isSafeInteger(v))) throw new Error('nums must be a list of whole numbers');
+  if (!a.length || a.length > MAX) throw new Error(`nums needs 1 to ${MAX} numbers`);
+  return a;
+}
+
+// Give each repeated number a letter (a, b, c…) in its original order, so stability is visible.
+function label(input) {
+  const total = {}, seen = {};
+  input.forEach(v => { total[v] = (total[v] || 0) + 1; });
+  return input.map(v => {
+    seen[v] = (seen[v] || 0) + 1;
+    return {v, tag: total[v] > 1 ? String.fromCharCode(96 + seen[v]) : ''};
+  });
+}
+
+// Mirrors the Python line for line; one snapshot per meaningful step.
+function simulate(input) {
+  const nums = label(input), n = nums.length, out = [], hist = [];
+  let i = null, j = null, key = null, lifted = false, shifts = 0, total = 0, sorted = Math.min(1, n);
+  const snap = (line, msg, extra = {}) => out.push({
+    line: [].concat(line), msg, nums: [...nums], i, j, key, lifted, shifts, total, sorted, hist: hist.map(h => ({...h})), ...extra
+  });
+  const nm = e => e.v + (e.tag ? `<sub>${e.tag}</sub>` : '');
+
+  snap(1, n === 1
+    ? `There is only one number, so the list is already sorted.`
+    : `Start with <b>${fmt(input)}</b>. The first number alone counts as a sorted list of one, so the loop begins at index 1.`);
+  for (i = 1; i < n; i++) {
+    shifts = 0; j = null;
+    const row = {i, key: nums[i], shifts: null, pos: null, after: null};
+    hist.push(row);
+    key = nums[i]; lifted = true;
+    snap([3, 4], `<b>i = ${i}</b>: lift out <b>key = ${nm(key)}</b>. Everything to its left, ${fmt(vals(nums.slice(0, i)))}, is in order.`);
+    j = i - 1;
+    snap(5, `<b>j = ${j}</b>: start with the number just left of the gap, <b>${nm(nums[j])}</b>, and work left.`);
+    while (true) {
+      if (!(j >= 0)) {
+        snap(6, `<b>j = −1</b>: there is nothing left to compare, so <b>${nm(key)}</b> is the smallest so far. It goes at the front.`, {check: {end: true, ok: false}});
+        break;
+      }
+      const ok = nums[j].v > key.v;
+      if (!ok) {
+        snap(6, nums[j].v === key.v
+          ? `<b>${nm(nums[j])} &gt; ${nm(key)}</b>? No, they're <b>equal</b>. Stop here, so ${nm(key)} stays after ${nm(nums[j])}, in their original order. That's what makes the sort stable.`
+          : `<b>${nm(nums[j])} &gt; ${nm(key)}</b>? No. Everything further left is no larger than ${nm(nums[j])}, so stop: the gap is the right spot.`, {check: {a: nums[j].v, ok: false}});
+        break;
+      }
+      snap(6, `<b>${nm(nums[j])} &gt; ${nm(key)}</b>? Yes, so ${nm(nums[j])} must end up to the right of ${nm(key)}.`, {check: {a: nums[j].v, ok: true}});
+      nums[j + 1] = nums[j];
+      shifts++; total++;
+      snap(7, `Copy <b>${nm(nums[j])}</b> one place right, from index ${j} to ${j + 1}. The gap is now at index ${j}.`, {moved: j});
+      j -= 1;
+      snap(8, j >= 0
+        ? `<b>j = ${j}</b>: next, compare with <b>${nm(nums[j])}</b>.`
+        : `<b>j = −1</b>: that was the first number.`);
+    }
+    nums[j + 1] = key; lifted = false; sorted = i + 1;
+    Object.assign(row, {shifts, pos: j + 1, after: [...nums]});
+    snap(9, `Drop the key into the gap: <b>nums[${j + 1}] = ${nm(key)}</b>. ` + (shifts
+      ? `Now the first ${i + 1} numbers are in order.`
+      : `It was already in the right place, so nothing moved.`), {placed: j + 1});
+  }
+  i = j = key = null;
+  snap(10, `Every number has been placed. Return <b>${fmt(vals(nums))}</b>, after <b>${total}</b> shift${total === 1 ? '' : 's'} in total. It's the same list object, sorted in place.`, {final: true});
+  return out;
+}
+
+const W = 680, KY = 46, AY = 138, H = 262;
+let cw = 0, x0 = 0;
+const X = k => x0 + k * cw;
+function layout() {
+  cw = Math.min(74, (W - 40) / (N + 1));      // leaves room for j = -1
+  x0 = (W - cw * (N - 1)) / 2;
+  $('svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+
+function draw(s) {
+  const box = cw - 9, len = Math.max(...s.nums.map(e => String(e.v).length));
+  const fs = Math.max(6, Math.min(20, (box - 8) / (len * 0.62)));
+  const cell = (cls, x, y, e) => `<g class="cell ${cls}"><rect x="${x - box / 2}" y="${y - 25}" width="${box}" height="50" rx="8"/><text x="${x}" y="${y + 1}" font-size="${fs}">${e.v}</text>` +
+    (e.tag ? `<text class="dup" x="${x + box / 2 - 9}" y="${y + 15}">${e.tag}</text>` : '') + '</g>';
+  // while the key is out, the gap is at i before j is set, and at j + 1 afterwards; right after a copy it has moved on to j
+  const gap = !s.lifted ? null : s.moved !== undefined ? s.moved : s.j === null ? s.i : s.j + 1;
+  let h = '';
+
+  if (s.sorted > 0) {
+    const a = X(0) - box / 2, b = X(s.sorted - 1) + box / 2, y = AY + 86;
+    h += `<path class="bracket" d="M ${a} ${y} V ${y + 8} H ${b} V ${y}"/><text class="blabel" x="${Math.max(60, (a + b) / 2)}" y="${y + 25}">${s.final ? 'all sorted' : s.lifted ? 'sorted, making room for key' : 'sorted so far'}</text>`;
+  }
+  s.nums.forEach((e, k) => {
+    let cls = k < s.sorted ? 'sorted' : '';
+    if (s.lifted) {
+      if (k === gap) cls = 'hole';
+      else if (k > gap && k <= s.i) cls = 'shifted';
+      else if (s.check && k === s.j) cls = 'cmp';
+    }
+    if (s.placed === k) cls = 'key';
+    h += cell(cls, X(k), AY, e);
+    h += `<text class="ix" x="${X(k)}" y="${AY + 40}">${k}</text>`;
+  });
+  if (s.lifted) {
+    h += `<line class="drop" x1="${X(gap)}" y1="${KY + 28}" x2="${X(gap)}" y2="${AY - 29}"/>` + cell('key', X(gap), KY, s.key) +
+      `<text class="keylabel" x="${X(gap) - box / 2 - 10}" y="${KY}">key</text>`;
+  }
+  if (s.moved !== undefined) {                 // arrow for nums[j + 1] = nums[j]
+    const a = X(s.moved) + box * 0.28, b = X(s.moved + 1), y = AY - 29;
+    h += `<path class="move" d="M ${a} ${y} C ${a} ${y - 26}, ${b} ${y - 26}, ${b} ${y} M ${b - 6} ${y - 8} L ${b} ${y} L ${b + 6} ${y - 8}"/>`;
+  }
+  const tag = (k, t, col) => {
+    const tw = t.length * 7 + 14, y = AY + 62;
+    return `<g class="tag"><rect x="${X(k) - tw / 2}" y="${y - 10}" width="${tw}" height="20" rx="10" fill="${col}"/><path d="M ${X(k) - 5} ${y - 9} h 10 l -5 -7 z" fill="${col}"/><text x="${X(k)}" y="${y}">${t}</text></g>`;
+  };
+  if (s.i !== null) h += tag(s.i, 'i', '#d97706');
+  if (s.j !== null) h += tag(s.j, 'j', '#7c3aed');
+  $('svg').innerHTML = h;
+}
+
+function render() {
+  const s = steps[idx], p = steps[idx - 1];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', s.line.includes(k + 1)));
+  $('msg').innerHTML = s.msg;
+  draw(s);
+
+  const vars = [
+    ['i', t => t.i === null ? '–' : t.i],
+    ['key', t => t.key === null ? '–' : t.key.v],
+    ['j', t => t.j === null ? '–' : t.j],
+    ['nums[j]', t => t.j === null ? '–' : t.j < 0 ? 'none' : t.nums[t.j].v],
+    ['total shifts', t => t.total],
+  ];
+  $('vars').innerHTML = vars.map(([k, f]) => `<div class="var ${p && f(p) !== f(s) ? 'chg' : ''}"><div class="k">${k}</div><div class="v">${f(s)}</div></div>`).join('');
+  $('cmp').innerHTML = !s.check ? '<span class="empty">no condition checked on this line</span>'
+    : `j &gt;= 0 and nums[j] &gt; key<br>` + (s.check.end
+      ? `−1 &gt;= 0 → <span class="no">False → stop</span> (nums[j] is never read)`
+      : `${s.j} &gt;= 0 and ${s.check.a} &gt; ${s.key.v} → ` + (s.check.ok ? '<span class="yes">True → shift it</span>' : '<span class="no">False → stop</span>'));
+  $('real').innerHTML = `nums = [${s.nums.map((e, k) => s.moved === k - 1 || s.placed === k ? `<b>${e.v}</b>` : e.v).join(', ')}]` +
+    (s.lifted && s.shifts ? ` <span class="hint">(one value appears twice until key is written)</span>` : '');
+
+  $('hist').innerHTML = s.hist.length
+    ? `<table class="hist"><tr><th>i</th><th>key</th><th>shifts</th><th>inserted at</th><th>nums after this round</th></tr>` +
+      s.hist.map((q, k) => `<tr class="${k === s.hist.length - 1 && !s.final ? 'cur' : ''}"><td>${q.i}</td><td>${q.key.v}${q.key.tag ? `<sub>${q.key.tag}</sub>` : ''}</td>` +
+        (q.after ? `<td>${q.shifts}</td><td>index ${q.pos}</td><td><span class="done">${vals(q.after.slice(0, q.i + 1)).join(' ')}</span> <span class="rest">${q.i + 1 < N ? '| ' + vals(q.after.slice(q.i + 1)).join(' ') : ''}</span></td>` : '<td>…</td><td></td><td></td>') + '</tr>').join('') + '</table>'
+    : `<span class="empty">${s.final ? 'the loop never runs for a single number' : 'rows appear as i moves'}</span>`;
+  $('answer').innerHTML = s.final ? `<div class="answer">return ${fmt(vals(s.nums))}</div>` : '';
+
+  $('slider').value = idx;
+  $('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  $('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +$('speed').value);
+}
+function load() {
+  stop();
+  let a;
+  try { a = parse($('input').value); }
+  catch (e) {
+    const why = e instanceof SyntaxError ? 'that is not a list of numbers' : e.message;
+    $('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${why}. Use the form <code>[5,2,3,1]</code>.`;
+    return;
+  }
+  N = a.length;
+  steps = simulate(a);
+  layout();
+  $('slider').max = steps.length - 1;
+  go(0);
+}
+
+$('prev').onclick = () => { stop(); go(idx - 1); };
+$('next').onclick = () => { stop(); go(idx + 1); };
+$('reset').onclick = () => { stop(); go(0); };
+$('play').onclick = () => timer ? stop() : play();
+$('slider').oninput = e => { stop(); go(+e.target.value); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+$('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { $('input').value = b.dataset.t; load(); });
+$('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type === 'text')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
