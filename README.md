@@ -2,7 +2,7 @@
 
 Step-by-step animations of Python solutions to LeetCode problems. Watch the data structure change while the matching line of code lights up.
 
-There are 41 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
+There are 42 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
 
 ## Getting started
 
@@ -50,6 +50,7 @@ Some problems have more than one solution. [46](permutations.html), [98](validat
 | 94 | [Binary Tree Inorder Traversal](binary-tree-inorder-traversal.html) | Iterative, stack of the left path |
 | 98 | [Validate Binary Search Tree](validate-binary-search-tree.html) | DFS: inorder + prev, or min/max bounds |
 | 102 | [Binary Tree Level Order Traversal](binary-tree-level-order-traversal.html) | BFS with a queue |
+| 108 | [Convert Sorted Array to Binary Search Tree](convert-sorted-array-to-binary-search-tree.html) | Divide and conquer, middle element as root |
 | 112 | [Path Sum](path-sum.html) | DFS, subtracting as we go |
 | 145 | [Binary Tree Postorder Traversal](binary-tree-postorder-traversal.html) | Iterative: reversed root → right → left, single stack with last_visited, or (node, children_done) flags |
 | 199 | [Binary Tree Right Side View](binary-tree-right-side-view.html) | DFS, right child first |

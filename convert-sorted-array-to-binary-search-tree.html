@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>108. Convert Sorted Array to Binary Search Tree — Divide and Conquer Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h2 code,.panel h2 .plain{text-transform:none;letter-spacing:0}
+  #svg{width:100%;height:auto;display:block}
+
+  .cell rect{fill:#fff;stroke:#cbd5e1;stroke-width:2.5;transition:all .25s}
+  .cell text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:#a8a29e}
+  .cell.range rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .cell.range text{fill:var(--ink)}
+  .cell.mid rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .cell.mid text{fill:#b45309}
+  .cell.done rect{fill:var(--green-soft);stroke:#86efac}
+  .cell.done text{fill:#166534}
+  .ix{font:11px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .tag text{font:700 11.5px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#fff}
+  .drop{stroke:var(--amber);stroke-width:2;stroke-dasharray:4 4}
+  .bandlabel{font:600 11px sans-serif;fill:#c0b9ae}
+  .edge{stroke:var(--green);stroke-width:3.5}
+  .edge.open{stroke:var(--blue);stroke-width:3;stroke-dasharray:6 5}
+  .edge.nulledge{stroke:var(--amber);stroke-width:2;stroke-dasharray:5 5}
+  .node circle{fill:var(--blue-soft);stroke:var(--blue);stroke-width:3;transition:all .3s}
+  .node text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .node.done circle{fill:var(--green-soft);stroke:var(--green)}
+  .node.done text{fill:#166534}
+  .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .node.ghost circle{fill:#fff;stroke:var(--amber);stroke-dasharray:4 3}
+  .node.ghost text{fill:#b45309}
+  .note{font:600 16px sans-serif;fill:#a8a29e;text-anchor:middle}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:13px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-mid::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-range::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-done::before{background:var(--green-soft);border-color:var(--green)!important}
+  .lg-out::before{background:#fff;border-color:#cbd5e1!important}
+  .lg-null::before{background:#fff;border-color:var(--amber)!important;border-style:dashed!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.bool{color:#c2410c}.nu{color:#c2410c}.cm{color:#a8a29e;font-style:italic}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:66px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:52px 84px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed;white-space:nowrap}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .split{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;min-height:66px}
+  .part{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4}
+  .part .k{font-size:11px;color:var(--muted);margin-bottom:3px}
+  .part .v{font:700 15px Menlo,monospace}
+  .part.half{border-color:var(--blue);background:var(--blue-soft)}
+  .part.m{border-color:var(--amber);background:var(--amber-soft);color:#b45309}
+  .part .none{color:var(--muted);font-weight:500;font-style:italic}
+  .cmp{margin-top:10px;font:13.5px Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;min-height:36px}
+  .cmp .yes{color:#b45309;font-weight:700} .cmp .no{color:var(--green);font-weight:700}
+  .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
+  .frame{font-family:Menlo,monospace;font-size:13px;padding:5px 10px;border-radius:6px;background:#f8fafc;border:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .frame .st{font-weight:500;color:#78716c}
+  .frame .ok{color:var(--green)} .frame .run{color:var(--blue)}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .answer{margin-top:12px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s;overflow-wrap:anywhere}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:240px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+  @media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>108. Convert Sorted Array to Binary Search Tree — Divide and conquer, middle element as root</h1>
+  <p>Make the <b>middle</b> number the root. Everything to its left is smaller and builds the left subtree; everything to its right is larger and builds the right subtree. Repeat on each half.</p>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <div class="panel">
+      <h2>Array and tree <span class="plain">(each node sits right below its array cell)</span></h2>
+      <svg id="svg"></svg>
+      <div class="legend">
+        <span class="lg-mid">current middle / node</span>
+        <span class="lg-range">in range l..r, or node waiting on a child</span>
+        <span class="lg-done">finished subtree</span>
+        <span class="lg-out">outside this call's range</span>
+        <span class="lg-null">call just started, or None (∅)</span>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="panel">
+      <h2>How this call splits <code>nums[l..r]</code></h2>
+      <div class="split" id="split"></div>
+      <div class="cmp" id="cmp"></div>
+    </div>
+    <div class="panel">
+      <h2>Call stack</h2>
+      <div class="stack" id="stack"></div>
+      <div id="answer"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Code (your solution)</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b>Why the middle?</b> It leaves the two halves the same size, give or take one number. Doing that at every level keeps the tree height-balanced.</p>
+      <p><b>Why is it a valid BST?</b> <code>nums</code> is sorted, so everything left of <code>m</code> is smaller than <code>nums[m]</code> and everything right of it is larger. No comparing of values is needed.</p>
+      <p><b>Pass indices, not slices.</b> <code>helper(l, r)</code> only passes two numbers. Slicing like <code>nums[:m]</code> would copy the array at every level and cost O(n log n) time.</p>
+      <p><b>More than one right answer.</b> With an even count there are two middles, and <code>// 2</code> picks the left one. Picking the right one gives a different tree that is also accepted, so your output may not match LeetCode's sample exactly.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = len(nums). Each number becomes a node exactly once, and there are n + 1 empty calls that return None. Every call does O(1) work. Best and worst case are the same.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(log n)</span>
+        <span class="cxw">The range halves on every call, so the recursion stack is only about log₂ n deep. It can't become skewed. The tree itself is the output: O(n) if you count it.</span></div>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0" aria-label="Step">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed" aria-label="Speed">
+      <option value="1800">Slow</option>
+      <option value="1100" selected>Normal</option>
+      <option value="550">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint" for="input">nums (sorted):</label>
+    <input type="text" id="input" value="[-10,-3,0,5,9,12]">
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t="[-10,-3,0,5,9]">#1 [-10,-3,0,5,9] (→ [0,-10,5,null,-3,null,9])</button>
+    <button class="preset" data-t="[1,3]">#2 [1,3] (→ [1,null,3])</button>
+    <button class="preset" data-t="[1,2,3,4,5,6,7]">1 to 7 (→ [4,2,6,1,3,5,7])</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="cm"># Definition for a binary tree node.</span>`,
+  `<span class="cm"># class TreeNode:</span>`,
+  `<span class="cm">#     def __init__(self, val=0, left=None, right=None):</span>`,
+  `<span class="cm">#         self.val = val</span>`,
+  `<span class="cm">#         self.left = left</span>`,
+  `<span class="cm">#         self.right = right</span>`,
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">sortedArrayToBST</span>(self, nums: <span class="ty">List</span>[<span class="ty">int</span>]) -&gt; <span class="ty">TreeNode</span>:`,
+  `        <span class="cm"># O(n), O(logn)</span>`,
+  `        <span class="kw">def</span> <span class="fn">helper</span>(l, r):`,
+  `            <span class="kw">if</span> l &gt; r:`,
+  `                <span class="kw">return</span> <span class="bool">None</span>`,
+  ``,
+  `            m = (l + r) // <span class="nu">2</span>`,
+  `            root = <span class="ty">TreeNode</span>(nums[m])`,
+  `            root.left = <span class="fn">helper</span>(l, m - <span class="nu">1</span>)`,
+  `            root.right = <span class="fn">helper</span>(m + <span class="nu">1</span>, r)`,
+  `            <span class="kw">return</span> root`,
+  ``,
+  `        <span class="kw">return</span> <span class="fn">helper</span>(<span class="nu">0</span>, <span class="fn">len</span>(nums) - <span class="nu">1</span>)`,
+];
+const $ = id => document.getElementById(id);
+const codeEl = $('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+const MAX = 15;
+let NUMS = [], steps = [], idx = 0, timer = null;
+const fmt = a => '[' + a.map(v => v === null ? 'null' : v).join(',') + ']';
+
+function parse(str) {
+  const t = str.trim();
+  const a = JSON.parse(t.startsWith('[') ? t : '[' + t + ']');
+  if (!Array.isArray(a) || a.some(v => !Number.isSafeInteger(v))) throw new Error('nums must be a list of whole numbers');
+  if (!a.length || a.length > MAX) throw new Error(`nums needs 1 to ${MAX} numbers`);
+  if (a.some((v, i) => i && v <= a[i - 1])) throw new Error('nums must be sorted, smallest first, with no repeats');
+  return a;
+}
+
+function levelOrder(root) {
+  const out = [], q = [root];
+  while (q.length) {
+    const n = q.shift();
+    out.push(n ? n.val : null);
+    if (n) q.push(n.left, n.right);
+  }
+  while (out.length && out[out.length - 1] === null) out.pop();
+  return out;
+}
+
+// Mirrors the Python line for line; one snapshot per meaningful step.
+function simulate(nums) {
+  const out = [], stack = [], made = [];   // made: nodes created so far {m, d, parent, linked, done}
+  const snap = (line, msg, extra = {}) => out.push({
+    line: [].concat(line), msg, stack: stack.map(f => ({...f})), made: made.map(x => ({...x})), ...extra
+  });
+  const name = n => n ? n.val : 'None';
+
+  snap(20, `Start with the whole array: <b>helper(0, ${nums.length - 1})</b>.`);
+
+  function helper(l, r, d, parent, side) {
+    const f = {l, r, d, parent, side, m: null, node: false, left: '', right: ''};
+    stack.push(f);
+    if (l > r) {
+      snap([11, 12], `<b>helper(${l}, ${r})</b>: ${l} &gt; ${r}, so the range is empty → <b>return None</b>. ${nums[parent]} gets no ${side} child.`, {cmp: true});
+      stack.pop();
+      return null;
+    }
+    const k = r - l + 1;
+    snap(11, `<b>helper(${l}, ${r})</b>: ${l} &gt; ${r} is false. ${k === 1 ? `There is one number to place: <b>${nums[l]}</b>.` : `There are ${k} numbers to place: <b>${fmt(nums.slice(l, r + 1))}</b>.`}`, {cmp: true});
+
+    const m = Math.floor((l + r) / 2);
+    f.m = m;
+    snap(14, `<b>m = (${l} + ${r}) // 2 = ${m}</b>, so the middle is <b>${nums[m]}</b>.` +
+      (k > 1 && k % 2 === 0 ? ` With an even count there are two middles; <code>//</code> rounds down to the left one.` : ''));
+
+    const root = {val: nums[m], left: null, right: null};
+    const rec = {m, d, parent, linked: false, done: false};
+    made.push(rec);
+    f.node = true;
+    snap(15, `Create the node <b>${nums[m]}</b>` + (parent === null ? `. It's the root of the whole tree.` : `. It will become the ${side} child of ${nums[parent]}.`), {born: m});
+
+    f.left = 'run';
+    snap(16, (m > l
+      ? `Left half: <b>${fmt(nums.slice(l, m))}</b>, all smaller than ${nums[m]}.`
+      : `Nothing is left of ${nums[m]} in this range.`) + ` Call <b>helper(${l}, ${m - 1})</b> for the left child.`);
+    root.left = helper(l, m - 1, d + 1, m, 'left');
+    link(root.left);
+    f.left = name(root.left);
+
+    f.right = 'run';
+    snap(17, `<b>${nums[m]}.left = ${name(root.left)}</b>. ` + (m < r
+      ? `Right half: <b>${fmt(nums.slice(m + 1, r + 1))}</b>, all larger than ${nums[m]}.`
+      : `Nothing is right of ${nums[m]} in this range.`) + ` Call <b>helper(${m + 1}, ${r})</b> for the right child.`);
+    root.right = helper(m + 1, r, d + 1, m, 'right');
+    link(root.right);
+    f.right = name(root.right);
+
+    rec.done = true;
+    snap(18, `<b>${nums[m]}.right = ${name(root.right)}</b>. The subtree at <b>${nums[m]}</b> is finished → <b>return ${nums[m]}</b>` +
+      (parent === null ? `, the root of the whole tree.` : ` to become the ${side} child of ${nums[parent]}.`));
+    stack.pop();
+    return root;
+  }
+  function link(child) { if (child) made.find(x => nums[x.m] === child.val).linked = true; }
+
+  const root = helper(0, nums.length - 1, 0, null, null);
+  const ans = levelOrder(root);
+  snap(20, `All ${nums.length} number${nums.length === 1 ? ' is' : 's are'} placed. Return the root <b>${root.val}</b>. In level order the tree is <b>${fmt(ans)}</b>.`, {final: true, ans});
+  return out;
+}
+
+const W = 680, AY = 66, TOP = 182, GAP = 66;
+let cw = 0, x0 = 0, H = 0, R = 20;
+const X = i => x0 + i * cw;
+function layout() {
+  const n = NUMS.length;
+  cw = Math.min(70, (W - 60) / (n + 1));        // room for l or r just past either end
+  x0 = (W - cw * (n - 1)) / 2;
+  R = Math.min(21, cw * 0.46);
+  const levels = Math.floor(Math.log2(n)) + 1;
+  H = TOP + levels * GAP + 26;                  // one more row for the empty calls
+  $('svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+const Y = d => TOP + d * GAP;
+
+function draw(s) {
+  const n = NUMS.length, top = s.stack[s.stack.length - 1], box = Math.min(54, cw - 6);
+  const made = new Map(s.made.map(x => [x.m, x]));
+  const len = Math.max(...NUMS.map(v => String(v).length));
+  const cfs = Math.max(6, Math.min(18, (box - 6) / (len * 0.62))), nfs = Math.max(6, Math.min(16, (2 * R - 7) / (len * 0.62)));
+  let h = '';
+
+  // array
+  for (let i = 0; i < n; i++) {
+    let cls = '';
+    if (made.has(i) && made.get(i).done) cls = 'done';
+    if (top && top.m === i) cls = 'mid';
+    else if (top && i >= top.l && i <= top.r && cls !== 'done') cls = 'range';
+    h += `<g class="cell ${cls}"><rect x="${X(i) - box / 2}" y="${AY - 22}" width="${box}" height="44" rx="8"/><text x="${X(i)}" y="${AY + 1}" font-size="${cfs}">${NUMS[i]}</text></g>`;
+    h += `<text class="ix" x="${X(i)}" y="${AY + 38}">${i}</text>`;
+  }
+  // l / m / r pointers, joined when they share a cell
+  if (top) {
+    const at = new Map();
+    [['l', top.l], ['m', top.m], ['r', top.r]].forEach(([k, i]) => { if (i !== null) at.set(i, [...(at.get(i) || []), k]); });
+    at.forEach((ks, i) => {
+      const label = ks.join('='), tw = label.length * 7 + 14, col = ks.includes('m') ? '#d97706' : '#2563eb', y = AY - 44;
+      h += `<g class="tag"><rect x="${X(i) - tw / 2}" y="${y - 10}" width="${tw}" height="20" rx="10" fill="${col}"/><path d="M ${X(i) - 5} ${y + 9} h 10 l -5 7 z" fill="${col}"/><text x="${X(i)}" y="${y}">${label}</text></g>`;
+    });
+  }
+
+  // tree
+  if (!s.made.length) h += `<text class="note" x="${W / 2}" y="${Y(0) + 60}">${s.stack.length ? '' : 'the tree will grow here'}</text>`;
+  if (s.born !== undefined) h += `<line class="drop" x1="${X(s.born)}" y1="${AY + 44}" x2="${X(s.born)}" y2="${Y(made.get(s.born).d) - R - 4}"/>`;
+  s.made.forEach(x => {
+    if (x.parent !== null) h += `<line class="edge ${x.linked ? '' : 'open'}" x1="${X(x.parent)}" y1="${Y(x.d - 1)}" x2="${X(x.m)}" y2="${Y(x.d)}"/>`;
+  });
+  let ghost = '';
+  if (top && !top.node) {                       // a call with no node yet, or an empty range
+    const nul = top.l > top.r;
+    const gx = top.m !== null ? X(top.m) : (X(top.l) + X(top.r)) / 2, gy = Y(top.d), gr = nul ? Math.min(13, R) : R;
+    if (top.parent !== null) h += `<line class="edge nulledge" x1="${X(top.parent)}" y1="${Y(top.d - 1)}" x2="${gx}" y2="${gy}"/>`;
+    ghost = `<g class="node ghost"><circle cx="${gx}" cy="${gy}" r="${gr}"/><text x="${gx}" y="${gy + 1}" font-size="${nul ? gr : nfs}">${nul ? '∅' : '?'}</text></g>`;
+  }
+  s.made.forEach(x => {
+    const cls = top && top.node && top.m === x.m ? 'active' : x.done ? 'done' : '';
+    h += `<g class="node ${cls}"><circle cx="${X(x.m)}" cy="${Y(x.d)}" r="${R}"/><text x="${X(x.m)}" y="${Y(x.d) + 1}" font-size="${nfs}">${NUMS[x.m]}</text></g>`;
+  });
+  $('svg').innerHTML = h + ghost;
+}
+
+function render() {
+  const s = steps[idx], top = s.stack[s.stack.length - 1];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', s.line.includes(k + 1)));
+  $('msg').innerHTML = s.msg;
+  draw(s);
+
+  // split
+  const part = (cls, k, a) => `<div class="part ${cls}"><div class="k">${k}</div><div class="v">${a.length ? a.join(' ') : '<span class="none">empty</span>'}</div></div>`;
+  if (!top) $('split').innerHTML = `<span class="empty">${s.final ? 'every range has been split' : 'no call running yet'}</span>`;
+  else if (top.l > top.r) $('split').innerHTML = part('', `nums[${top.l}..${top.r}]`, []);
+  else if (top.m === null) $('split').innerHTML = part('half', `nums[${top.l}..${top.r}]`, NUMS.slice(top.l, top.r + 1));
+  else $('split').innerHTML =
+    part(top.m > top.l ? 'half' : '', `left: helper(${top.l}, ${top.m - 1})`, NUMS.slice(top.l, top.m)) +
+    part('m', `middle: index ${top.m}`, [NUMS[top.m]]) +
+    part(top.m < top.r ? 'half' : '', `right: helper(${top.m + 1}, ${top.r})`, NUMS.slice(top.m + 1, top.r + 1));
+  $('cmp').innerHTML = s.cmp
+    ? `l &gt; r → ${top.l} &gt; ${top.r} → ${top.l > top.r ? '<span class="yes">True → return None</span>' : '<span class="no">False → keep going</span>'}`
+    : top ? `l = ${top.l}, r = ${top.r}${top.m !== null ? `, m = ${top.m}, nums[m] = ${NUMS[top.m]}` : ''}` : '<span class="empty">no variables yet</span>';
+  if (s.final) $('cmp').innerHTML = '<span class="empty">all calls have returned</span>';
+
+  // call stack
+  const st = v => v === '' ? '·' : v === 'run' ? '<span class="run">…</span>' : `<span class="ok">${v}</span>`;
+  $('stack').innerHTML = s.stack.length
+    ? s.stack.map((f, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>helper(${f.l}, ${f.r})${f.m !== null ? ` → ${NUMS[f.m]}` : ''}</span>` +
+        `<span class="st">${f.l > f.r ? 'return None' : `left ${st(f.left)} · right ${st(f.right)}`}</span></div>`).join('')
+    : '<span class="empty">no active calls</span>';
+  $('answer').innerHTML = s.final ? `<div class="answer">return ${fmt(s.ans)}</div>` : '';
+
+  $('slider').value = idx;
+  $('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  $('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +$('speed').value);
+}
+function load() {
+  stop();
+  let a;
+  try { a = parse($('input').value); }
+  catch (e) {
+    const why = e instanceof SyntaxError ? 'that is not a list of numbers' : e.message;
+    $('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${why}. Use the form <code>[-10,-3,0,5,9]</code>.`;
+    return;
+  }
+  NUMS = a;
+  steps = simulate(a);
+  layout();
+  $('slider').max = steps.length - 1;
+  go(0);
+}
+
+$('prev').onclick = () => { stop(); go(idx - 1); };
+$('next').onclick = () => { stop(); go(idx + 1); };
+$('reset').onclick = () => { stop(); go(0); };
+$('play').onclick = () => timer ? stop() : play();
+$('slider').oninput = e => { stop(); go(+e.target.value); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+$('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { $('input').value = b.dataset.t; load(); });
+$('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type === 'text')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>
