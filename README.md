@@ -2,7 +2,7 @@
 
 Step-by-step animations of Python solutions to LeetCode problems. Watch the data structure change while the matching line of code lights up.
 
-There are 43 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
+There are 44 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
 
 ## Getting started
 
@@ -89,6 +89,7 @@ Some problems have more than one solution. [46](permutations.html), [98](validat
 
 | # | Problem | Technique |
 |---|---|---|
+| 35 | [Search Insert Position](search-insert-position.html) | Binary search, return the left pointer when the target is missing |
 | 704 | [Binary Search](binary-search.html) | Halve the search range [left, right] |
 | ★ | [Floor Index in Version History](floor-index-in-version-history.html) | Binary search for the last version <= target |
 
