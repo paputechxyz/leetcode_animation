@@ -37,7 +37,7 @@ open index.html        # macOS; on Linux use xdg-open, on Windows use start
 
 Playback speed can be slow, normal or fast.
 
-Some problems have more than one solution. [46](permutations.html), [98](validate-binary-search-tree.html) and [145](binary-tree-postorder-traversal.html) have a tab for each, and 207 has two pages: [BFS](course-schedule.html) and [DFS](course-schedule-dfs.html).
+Some problems have more than one solution. [46](permutations.html), [98](validate-binary-search-tree.html), [108](convert-sorted-array-to-binary-search-tree.html) and [145](binary-tree-postorder-traversal.html) have a tab for each, and 207 has two pages: [BFS](course-schedule.html) and [DFS](course-schedule-dfs.html).
 
 ## Problems
 
@@ -50,7 +50,7 @@ Some problems have more than one solution. [46](permutations.html), [98](validat
 | 94 | [Binary Tree Inorder Traversal](binary-tree-inorder-traversal.html) | Iterative, stack of the left path |
 | 98 | [Validate Binary Search Tree](validate-binary-search-tree.html) | DFS: inorder + prev, or min/max bounds |
 | 102 | [Binary Tree Level Order Traversal](binary-tree-level-order-traversal.html) | BFS with a queue |
-| 108 | [Convert Sorted Array to Binary Search Tree](convert-sorted-array-to-binary-search-tree.html) | Divide and conquer, middle element as root |
+| 108 | [Convert Sorted Array to Binary Search Tree](convert-sorted-array-to-binary-search-tree.html) | Divide and conquer, recursive or iterative with a stack |
 | 112 | [Path Sum](path-sum.html) | DFS, subtracting as we go |
 | 145 | [Binary Tree Postorder Traversal](binary-tree-postorder-traversal.html) | Iterative: reversed root → right → left, single stack with last_visited, or (node, children_done) flags |
 | 199 | [Binary Tree Right Side View](binary-tree-right-side-view.html) | DFS, right child first |

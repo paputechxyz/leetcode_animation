@@ -16,6 +16,9 @@
   header{padding:18px 28px 6px}
   h1{margin:0;font-size:22px}
   header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .tabs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .tab{font-size:13.5px;padding:7px 14px;border-radius:999px}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;padding:14px 28px 28px}
   .col{display:flex;flex-direction:column;gap:18px;min-width:0}
   .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
@@ -43,6 +46,8 @@
   .node.done circle{fill:var(--green-soft);stroke:var(--green)}
   .node.done text{fill:#166534}
   .node.active circle{fill:var(--amber-soft);stroke:var(--amber);stroke-width:5}
+  .node.wait circle{stroke-dasharray:5 4}
+  .node.wait text{fill:#1d4ed8}
   .node.ghost circle{fill:#fff;stroke:var(--amber);stroke-dasharray:4 3}
   .node.ghost text{fill:#b45309}
   .note{font:600 16px sans-serif;fill:#a8a29e;text-anchor:middle}
@@ -53,6 +58,7 @@
   .lg-range::before{background:var(--blue-soft);border-color:var(--blue)!important}
   .lg-done::before{background:var(--green-soft);border-color:var(--green)!important}
   .lg-out::before{background:#fff;border-color:#cbd5e1!important}
+  .lg-wait::before{background:var(--blue-soft);border-color:var(--blue)!important;border-style:dashed!important}
   .lg-null::before{background:#fff;border-color:var(--amber)!important;border-style:dashed!important}
 
   pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
@@ -84,6 +90,8 @@
   .stack{display:flex;flex-direction:column-reverse;gap:4px;min-height:42px}
   .frame{font-family:Menlo,monospace;font-size:13px;padding:5px 10px;border-radius:6px;background:#f8fafc;border:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   .frame.top{background:var(--amber-soft);border-color:var(--amber);font-weight:700}
+  .frame.next{background:var(--blue-soft);border-color:var(--blue);font-weight:700}
+  .frame.new{animation:pop .3s}
   .frame .st{font-weight:500;color:#78716c}
   .frame .ok{color:var(--green)} .frame .run{color:var(--blue)}
   .empty{color:var(--muted);font-style:italic;font-size:14px}
@@ -93,6 +101,7 @@
   .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
   button:hover{background:#f3f0ea}
+  button.tab.on:hover{background:var(--ink)}
   button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
   input[type=range]{flex:1;min-width:160px}
   input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:240px}
@@ -105,8 +114,12 @@
 </head>
 <body>
 <header>
-  <h1>108. Convert Sorted Array to Binary Search Tree — Divide and conquer, middle element as root</h1>
-  <p>Make the <b>middle</b> number the root. Everything to its left is smaller and builds the left subtree; everything to its right is larger and builds the right subtree. Repeat on each half.</p>
+  <h1>108. Convert Sorted Array to Binary Search Tree — Divide and conquer, recursive or iterative with a stack</h1>
+  <p>Make the <b>middle</b> number the root. Everything to its left is smaller and builds the left subtree; everything to its right is larger and builds the right subtree. A repeats this on each half with recursion; B keeps the halves still to do on its own stack.</p>
+  <div class="tabs">
+    <button class="tab" data-m="A">Solution A · recursive</button>
+    <button class="tab" data-m="B">Solution B · iterative, stack</button>
+  </div>
 </header>
 
 <div class="wrap">
@@ -114,42 +127,26 @@
     <div class="panel">
       <h2>Array and tree <span class="plain">(each node sits right below its array cell)</span></h2>
       <svg id="svg"></svg>
-      <div class="legend">
-        <span class="lg-mid">current middle / node</span>
-        <span class="lg-range">in range l..r, or node waiting on a child</span>
-        <span class="lg-done">finished subtree</span>
-        <span class="lg-out">outside this call's range</span>
-        <span class="lg-null">call just started, or None (∅)</span>
-      </div>
+      <div class="legend" id="legend"></div>
       <div class="msg" id="msg"></div>
     </div>
     <div class="panel">
-      <h2>How this call splits <code>nums[l..r]</code></h2>
+      <h2 id="splitTitle"></h2>
       <div class="split" id="split"></div>
       <div class="cmp" id="cmp"></div>
     </div>
     <div class="panel">
-      <h2>Call stack</h2>
+      <h2 id="stackTitle"></h2>
       <div class="stack" id="stack"></div>
       <div id="answer"></div>
     </div>
   </div>
 
   <div class="panel">
-    <h2>Code (your solution)</h2>
+    <h2>Code (<span id="codeTag"></span>)</h2>
     <pre class="code" id="code"></pre>
-    <div class="idea">
-      <p><b>Why the middle?</b> It leaves the two halves the same size, give or take one number. Doing that at every level keeps the tree height-balanced.</p>
-      <p><b>Why is it a valid BST?</b> <code>nums</code> is sorted, so everything left of <code>m</code> is smaller than <code>nums[m]</code> and everything right of it is larger. No comparing of values is needed.</p>
-      <p><b>Pass indices, not slices.</b> <code>helper(l, r)</code> only passes two numbers. Slicing like <code>nums[:m]</code> would copy the array at every level and cost O(n log n) time.</p>
-      <p><b>More than one right answer.</b> With an even count there are two middles, and <code>// 2</code> picks the left one. Picking the right one gives a different tree that is also accepted, so your output may not match LeetCode's sample exactly.</p>
-    </div>
-    <div class="cx">
-      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
-        <span class="cxw">n = len(nums). Each number becomes a node exactly once, and there are n + 1 empty calls that return None. Every call does O(1) work. Best and worst case are the same.</span></div>
-      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(log n)</span>
-        <span class="cxw">The range halves on every call, so the recursion stack is only about log₂ n deep. It can't become skewed. The tree itself is the output: O(n) if you count it.</span></div>
-    </div>
+    <div class="idea" id="idea"></div>
+    <div class="cx" id="cx"></div>
   </div>
 
   <div class="panel controls">
@@ -177,7 +174,8 @@
 </div>
 
 <script>
-const CODE = [
+const CODES = {
+A: [
   `<span class="cm"># Definition for a binary tree node.</span>`,
   `<span class="cm"># class TreeNode:</span>`,
   `<span class="cm">#     def __init__(self, val=0, left=None, right=None):</span>`,
@@ -198,13 +196,88 @@ const CODE = [
   `            <span class="kw">return</span> root`,
   ``,
   `        <span class="kw">return</span> <span class="fn">helper</span>(<span class="nu">0</span>, <span class="fn">len</span>(nums) - <span class="nu">1</span>)`,
-];
+],
+B: [
+  `<span class="cm"># Definition for a binary tree node.</span>`,
+  `<span class="cm"># class TreeNode:</span>`,
+  `<span class="cm">#     def __init__(self, val=0, left=None, right=None):</span>`,
+  `<span class="cm">#         self.val = val</span>`,
+  `<span class="cm">#         self.left = left</span>`,
+  `<span class="cm">#         self.right = right</span>`,
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">sortedArrayToBST</span>(self, nums: <span class="ty">List</span>[<span class="ty">int</span>]) -&gt; <span class="ty">TreeNode</span>:`,
+  `        root = <span class="ty">TreeNode</span>()`,
+  `        stack = [(root, <span class="nu">0</span>, <span class="fn">len</span>(nums) - <span class="nu">1</span>)]`,
+  ``,
+  `        <span class="kw">while</span> stack:`,
+  `            node, l, r = stack.<span class="fn">pop</span>()`,
+  `            m = (l + r) // <span class="nu">2</span>`,
+  `            node.val = nums[m]`,
+  ``,
+  `            <span class="cm"># Right first, so the left half is popped first</span>`,
+  `            <span class="kw">if</span> m &lt; r:`,
+  `                node.right = <span class="ty">TreeNode</span>()`,
+  `                stack.<span class="fn">append</span>((node.right, m + <span class="nu">1</span>, r))`,
+  `            <span class="kw">if</span> l &lt; m:`,
+  `                node.left = <span class="ty">TreeNode</span>()`,
+  `                stack.<span class="fn">append</span>((node.left, l, m - <span class="nu">1</span>))`,
+  ``,
+  `        <span class="kw">return</span> root`,
+],
+};
+const IDEAS = {
+A: `
+      <p><b>Why the middle?</b> It leaves the two halves the same size, give or take one number. Doing that at every level keeps the tree height-balanced.</p>
+      <p><b>Why is it a valid BST?</b> <code>nums</code> is sorted, so everything left of <code>m</code> is smaller than <code>nums[m]</code> and everything right of it is larger. No comparing of values is needed.</p>
+      <p><b>Pass indices, not slices.</b> <code>helper(l, r)</code> only passes two numbers. Slicing like <code>nums[:m]</code> would copy the array at every level and cost O(n log n) time.</p>
+      <p><b>More than one right answer.</b> With an even count there are two middles, and <code>// 2</code> picks the left one. Picking the right one gives a different tree that is also accepted, so your output may not match LeetCode's sample exactly.</p>
+`,
+B: `
+      <p><b>The stack is a to-do list.</b> Each entry <code>(node, l, r)</code> means "this node still needs its value, and it comes from the middle of <code>nums[l..r]</code>". Solution A's calls keep the same list for you.</p>
+      <p><b>Why create empty nodes?</b> In A, a call returns the finished child and the parent links to it. Nothing is returned here, so the parent links to an empty node right away, and its value is filled in when it's popped.</p>
+      <p><b>No empty ranges.</b> <code>if m &lt; r</code> and <code>if l &lt; m</code> check that a half has numbers before pushing it. They replace A's <code>l &gt; r</code> base case.</p>
+      <p><b>Why push right first?</b> A stack pops the last item pushed, so the left half comes out first and nodes are filled in the same order as A. Swapping the two still builds the same tree.</p>
+`,
+};
+const CXS = {
+A: `
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = len(nums). Each number becomes a node exactly once, and there are n + 1 empty calls that return None. Every call does O(1) work. Best and worst case are the same.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(log n)</span>
+        <span class="cxw">The range halves on every call, so the recursion stack is only about log₂ n deep. It can't become skewed. The tree itself is the output: O(n) if you count it.</span></div>
+`,
+B: `
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = len(nums). Each number gets one node, which is pushed once and popped once, with O(1) work each time. Best and worst case are the same.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(log n)</span>
+        <span class="cxw">Each level leaves at most one half waiting while the other is worked on, and there are only about log₂ n levels. The tree itself is the output: O(n) if you count it.</span></div>
+`,
+};
+const LEGENDS = {
+A: `
+        <span class="lg-mid">current middle / node</span>
+        <span class="lg-range">in range l..r, or node waiting on a child</span>
+        <span class="lg-done">finished subtree</span>
+        <span class="lg-out">outside this call's range</span>
+        <span class="lg-null">call just started, or None (∅)</span>
+`,
+B: `
+        <span class="lg-mid">current middle / node just popped</span>
+        <span class="lg-range">in range l..r</span>
+        <span class="lg-wait">? = empty node waiting on the stack</span>
+        <span class="lg-done">value filled in</span>
+        <span class="lg-out">outside this range</span>
+`,
+};
+const TEXTS = {
+  A: {codeTag: 'your solution A: recursive', splitTitle: 'How this call splits <code>nums[l..r]</code>', stackTitle: 'Call stack'},
+  B: {codeTag: 'solution B: iterative with a stack', splitTitle: 'How this range splits <code>nums[l..r]</code>', stackTitle: '<code>stack</code> <span class="plain">(top entry is popped next)</span>'},
+};
 const $ = id => document.getElementById(id);
 const codeEl = $('code');
-codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
 
 const MAX = 15;
-let NUMS = [], steps = [], idx = 0, timer = null;
+let MODE = 'A', NUMS = [], steps = [], idx = 0, timer = null;
 const fmt = a => '[' + a.map(v => v === null ? 'null' : v).join(',') + ']';
 
 function parse(str) {
@@ -228,7 +301,7 @@ function levelOrder(root) {
 }
 
 // Mirrors the Python line for line; one snapshot per meaningful step.
-function simulate(nums) {
+function simulateA(nums) {
   const out = [], stack = [], made = [];   // made: nodes created so far {m, d, parent, linked, done}
   const snap = (line, msg, extra = {}) => out.push({
     line: [].concat(line), msg, stack: stack.map(f => ({...f})), made: made.map(x => ({...x})), ...extra
@@ -289,6 +362,63 @@ function simulate(nums) {
   return out;
 }
 
+// Mirrors Solution B line for line.
+function simulateB(nums) {
+  const out = [], stack = [], made = [];   // made: nodes created so far; val stays unset until the node is popped
+  let cur = null;
+  const mid = (l, r) => Math.floor((l + r) / 2);
+  const snap = (line, msg, extra = {}) => out.push({
+    line: [].concat(line), msg, stack: stack.map(f => ({...f})), made: made.map(({node, ...x}) => ({...x})), cur: cur && {...cur}, ...extra
+  });
+  const create = (l, r, d, parent) => {    // m is only used to identify the node; it is not shown before line 14 runs
+    const node = {val: 0, left: null, right: null};
+    made.push({m: mid(l, r), l, r, d, parent, linked: true, filled: false, done: false, node});
+    return node;
+  };
+
+  const n = nums.length, root = create(0, n - 1, 0, null);
+  snap(9, `Create an <b>empty node</b> for the root. We don't know its value yet.`);
+  stack.push({node: root, l: 0, r: n - 1});
+  snap(10, `Put it on the stack with the whole range: <b>(root, 0, ${n - 1})</b>. This entry means "fill this node from nums[0..${n - 1}]".`, {pushed: true});
+
+  while (stack.length) {
+    const {node, l, r} = stack.pop();
+    const rec = made.find(x => x.node === node);
+    cur = {l, r, m: null, key: rec.m, node: true};
+    snap([12, 13], `Pop the top entry: <b>l = ${l}, r = ${r}</b>. This node's value comes from <b>${fmt(nums.slice(l, r + 1))}</b>.`);
+    const m = mid(l, r);
+    cur.m = m;
+    snap(14, `<b>m = (${l} + ${r}) // 2 = ${m}</b>, so the middle is <b>${nums[m]}</b>.` +
+      ((r - l) % 2 ? ` With an even count there are two middles; <code>//</code> rounds down to the left one.` : ''));
+    node.val = nums[m];
+    rec.filled = true;
+    snap(15, `Fill in the node: <b>node.val = ${nums[m]}</b>. ` + (rec.parent === null
+      ? `It's the root of the whole tree.`
+      : `It was already linked as the ${m < rec.parent ? 'left' : 'right'} child of ${nums[rec.parent]}.`), {born: m});
+    if (m < r) {
+      node.right = create(m + 1, r, rec.d + 1, m);
+      stack.push({node: node.right, l: m + 1, r});
+      snap([18, 19, 20], `${m} &lt; ${r}, so there are numbers on the right: <b>${fmt(nums.slice(m + 1, r + 1))}</b>. Link an empty right child to ${nums[m]} and push <b>(node.right, ${m + 1}, ${r})</b>.`, {cmp: ['m', 'r', m, r, 'right'], pushed: true});
+    } else {
+      snap(18, `${m} &lt; ${r} is false: nothing is right of ${nums[m]} in this range. <b>Push nothing</b>; node.right stays None.`, {cmp: ['m', 'r', m, r, 'right']});
+    }
+    if (l < m) {
+      node.left = create(l, m - 1, rec.d + 1, m);
+      stack.push({node: node.left, l, r: m - 1});
+      rec.done = true;
+      snap([21, 22, 23], `${l} &lt; ${m}, so there are numbers on the left: <b>${fmt(nums.slice(l, m))}</b>. Link an empty left child to ${nums[m]} and push <b>(node.left, ${l}, ${m - 1})</b>. It's on top, so it's next.`, {cmp: ['l', 'm', l, m, 'left'], pushed: true});
+    } else {
+      rec.done = true;
+      snap(21, `${l} &lt; ${m} is false: nothing is left of ${nums[m]} in this range. <b>Push nothing</b>; node.left stays None.`, {cmp: ['l', 'm', l, m, 'left']});
+    }
+  }
+  cur = null;
+  snap(12, `The <b>stack is empty</b>, so every node has its value and the loop ends.`);
+  const ans = levelOrder(root);
+  snap(25, `Return the root <b>${root.val}</b>. In level order the tree is <b>${fmt(ans)}</b>, the same tree as Solution A.`, {final: true, ans});
+  return out;
+}
+
 const W = 680, AY = 66, TOP = 182, GAP = 66;
 let cw = 0, x0 = 0, H = 0, R = 20;
 const X = i => x0 + i * cw;
@@ -303,8 +433,12 @@ function layout() {
 }
 const Y = d => TOP + d * GAP;
 
+// the range being worked on: A's innermost call, or B's popped entry
+const current = s => MODE === 'A' ? s.stack[s.stack.length - 1] : s.cur;
+// B's empty nodes sit at the centre of their range until the middle is known
+const nodeX = x => x.filled === false ? X((x.l + x.r) / 2) : X(x.m);
 function draw(s) {
-  const n = NUMS.length, top = s.stack[s.stack.length - 1], box = Math.min(54, cw - 6);
+  const n = NUMS.length, top = current(s), box = Math.min(54, cw - 6);
   const made = new Map(s.made.map(x => [x.m, x]));
   const len = Math.max(...NUMS.map(v => String(v).length));
   const cfs = Math.max(6, Math.min(18, (box - 6) / (len * 0.62))), nfs = Math.max(6, Math.min(16, (2 * R - 7) / (len * 0.62)));
@@ -333,7 +467,7 @@ function draw(s) {
   if (!s.made.length) h += `<text class="note" x="${W / 2}" y="${Y(0) + 60}">${s.stack.length ? '' : 'the tree will grow here'}</text>`;
   if (s.born !== undefined) h += `<line class="drop" x1="${X(s.born)}" y1="${AY + 44}" x2="${X(s.born)}" y2="${Y(made.get(s.born).d) - R - 4}"/>`;
   s.made.forEach(x => {
-    if (x.parent !== null) h += `<line class="edge ${x.linked ? '' : 'open'}" x1="${X(x.parent)}" y1="${Y(x.d - 1)}" x2="${X(x.m)}" y2="${Y(x.d)}"/>`;
+    if (x.parent !== null) h += `<line class="edge ${x.linked ? '' : 'open'}" x1="${X(x.parent)}" y1="${Y(x.d - 1)}" x2="${nodeX(x)}" y2="${Y(x.d)}"/>`;
   });
   let ghost = '';
   if (top && !top.node) {                       // a call with no node yet, or an empty range
@@ -343,35 +477,46 @@ function draw(s) {
     ghost = `<g class="node ghost"><circle cx="${gx}" cy="${gy}" r="${gr}"/><text x="${gx}" y="${gy + 1}" font-size="${nul ? gr : nfs}">${nul ? '∅' : '?'}</text></g>`;
   }
   s.made.forEach(x => {
-    const cls = top && top.node && top.m === x.m ? 'active' : x.done ? 'done' : '';
-    h += `<g class="node ${cls}"><circle cx="${X(x.m)}" cy="${Y(x.d)}" r="${R}"/><text x="${X(x.m)}" y="${Y(x.d) + 1}" font-size="${nfs}">${NUMS[x.m]}</text></g>`;
+    const empty = x.filled === false, active = top && top.node && (MODE === 'A' ? top.m : top.key) === x.m;
+    const cls = active ? 'active' : x.done ? 'done' : empty ? 'wait' : '';
+    h += `<g class="node ${cls}"><circle cx="${nodeX(x)}" cy="${Y(x.d)}" r="${R}"/><text x="${nodeX(x)}" y="${Y(x.d) + 1}" font-size="${empty ? R * 0.8 : nfs}">${empty ? '?' : NUMS[x.m]}</text></g>`;
   });
   $('svg').innerHTML = h + ghost;
 }
 
 function render() {
-  const s = steps[idx], top = s.stack[s.stack.length - 1];
+  const s = steps[idx], top = current(s);
   [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', s.line.includes(k + 1)));
   $('msg').innerHTML = s.msg;
   draw(s);
 
   // split
   const part = (cls, k, a) => `<div class="part ${cls}"><div class="k">${k}</div><div class="v">${a.length ? a.join(' ') : '<span class="none">empty</span>'}</div></div>`;
-  if (!top) $('split').innerHTML = `<span class="empty">${s.final ? 'every range has been split' : 'no call running yet'}</span>`;
+  if (!top) $('split').innerHTML = `<span class="empty">${s.final ? 'every range has been split' : MODE === 'A' ? 'no call running yet' : s.stack.length ? 'nothing popped yet' : 'no range to work on'}</span>`;
   else if (top.l > top.r) $('split').innerHTML = part('', `nums[${top.l}..${top.r}]`, []);
   else if (top.m === null) $('split').innerHTML = part('half', `nums[${top.l}..${top.r}]`, NUMS.slice(top.l, top.r + 1));
   else $('split').innerHTML =
-    part(top.m > top.l ? 'half' : '', `left: helper(${top.l}, ${top.m - 1})`, NUMS.slice(top.l, top.m)) +
+    part(top.m > top.l ? 'half' : '', MODE === 'A' ? `left: helper(${top.l}, ${top.m - 1})` : top.m > top.l ? `left: nums[${top.l}..${top.m - 1}]` : 'left', NUMS.slice(top.l, top.m)) +
     part('m', `middle: index ${top.m}`, [NUMS[top.m]]) +
-    part(top.m < top.r ? 'half' : '', `right: helper(${top.m + 1}, ${top.r})`, NUMS.slice(top.m + 1, top.r + 1));
+    part(top.m < top.r ? 'half' : '', MODE === 'A' ? `right: helper(${top.m + 1}, ${top.r})` : top.m < top.r ? `right: nums[${top.m + 1}..${top.r}]` : 'right', NUMS.slice(top.m + 1, top.r + 1));
   $('cmp').innerHTML = s.cmp
     ? `l &gt; r → ${top.l} &gt; ${top.r} → ${top.l > top.r ? '<span class="yes">True → return None</span>' : '<span class="no">False → keep going</span>'}`
     : top ? `l = ${top.l}, r = ${top.r}${top.m !== null ? `, m = ${top.m}, nums[m] = ${NUMS[top.m]}` : ''}` : '<span class="empty">no variables yet</span>';
-  if (s.final) $('cmp').innerHTML = '<span class="empty">all calls have returned</span>';
+  if (MODE === 'B' && s.cmp) {
+    const [a, b, x, y, side] = s.cmp;
+    $('cmp').innerHTML = `${a} &lt; ${b} → ${x} &lt; ${y} → ${x < y ? `<span class="yes">True → push the ${side} half</span>` : '<span class="no">False → push nothing</span>'}`;
+  }
+  if (s.final) $('cmp').innerHTML = `<span class="empty">${MODE === 'A' ? 'all calls have returned' : 'the stack is empty'}</span>`;
 
   // call stack
   const st = v => v === '' ? '·' : v === 'run' ? '<span class="run">…</span>' : `<span class="ok">${v}</span>`;
-  $('stack').innerHTML = s.stack.length
+  if (MODE === 'B') $('stack').innerHTML = s.stack.length
+    ? s.stack.map((f, k) => {
+        const last = k === s.stack.length - 1;
+        return `<div class="frame ${last ? 'next' : ''} ${last && s.pushed ? 'new' : ''}"><span>(node, ${f.l}, ${f.r})</span><span class="st">to do: ${NUMS.slice(f.l, f.r + 1).join(' ')}</span></div>`;
+      }).join('')
+    : '<span class="empty">empty</span>';
+  else $('stack').innerHTML = s.stack.length
     ? s.stack.map((f, k) => `<div class="frame ${k === s.stack.length - 1 ? 'top' : ''}"><span>helper(${f.l}, ${f.r})${f.m !== null ? ` → ${NUMS[f.m]}` : ''}</span>` +
         `<span class="st">${f.l > f.r ? 'return None' : `left ${st(f.left)} · right ${st(f.right)}`}</span></div>`).join('')
     : '<span class="empty">no active calls</span>';
@@ -398,7 +543,21 @@ function load() {
     return;
   }
   NUMS = a;
-  steps = simulate(a);
+  run();
+}
+function setMode(m) {
+  MODE = m;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  codeEl.innerHTML = CODES[m].map(l => `<div>${l}</div>`).join('');
+  $('idea').innerHTML = IDEAS[m];
+  $('cx').innerHTML = CXS[m];
+  $('legend').innerHTML = LEGENDS[m];
+  Object.entries(TEXTS[m]).forEach(([id, t]) => { $(id).innerHTML = t; });
+  run();
+}
+function run() {
+  stop();
+  steps = {A: simulateA, B: simulateB}[MODE](NUMS);
   layout();
   $('slider').max = steps.length - 1;
   go(0);
@@ -411,6 +570,7 @@ $('play').onclick = () => timer ? stop() : play();
 $('slider').oninput = e => { stop(); go(+e.target.value); };
 $('speed').onchange = () => { if (timer) { stop(); play(); } };
 $('build').onclick = load;
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setMode(b.dataset.m));
 document.querySelectorAll('.preset').forEach(b => b.onclick = () => { $('input').value = b.dataset.t; load(); });
 $('input').onkeydown = e => { if (e.key === 'Enter') load(); };
 document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
@@ -420,7 +580,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1); }
   else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
 });
-load();
+NUMS = parse($('input').value);
+setMode(CODES[location.hash.slice(1)] ? location.hash.slice(1) : 'A');
 </script>
 </body>
 </html>
