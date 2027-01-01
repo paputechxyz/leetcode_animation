@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>224. Basic Calculator — Stack Animation</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fff; --ink:#2d2a26; --muted:#8a837a; --line:#d9d3c7;
+    --blue:#3b82f6; --blue-soft:#dbeafe; --amber:#f59e0b; --amber-soft:#fef3c7;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#e11d48; --red-soft:#ffe4e6;
+    --purple:#7c3aed; --purple-soft:#ede9fe;
+    --gray:#cbd5e1; --gray-soft:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:18px 28px 6px}
+  h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .wrap{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;padding:14px 28px 28px}
+  .panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .panel h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .panel h2 code,.panel h2 .plain{text-transform:none;letter-spacing:0}
+  #svg{width:100%;height:auto;display:block}
+
+  .cell rect{fill:#fff;stroke:#94a3b8;stroke-width:2.5;transition:all .25s}
+  .cell text{font-family:Menlo,monospace;font-weight:700;text-anchor:middle;dominant-baseline:central;fill:var(--ink)}
+  .cell.done rect{fill:var(--gray-soft);stroke:var(--gray)}
+  .cell.done text{fill:#94a3b8}
+  .cell.open rect{fill:var(--purple-soft);stroke:var(--purple)}
+  .cell.open text{fill:#6d28d9}
+  .cell.num rect{fill:var(--blue-soft);stroke:var(--blue)}
+  .cell.cur rect{fill:var(--amber-soft);stroke:var(--amber);stroke-width:4}
+  .ix{font:10px Menlo,monospace;fill:#a8a29e;text-anchor:middle}
+  .group{fill:none;stroke:var(--green);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .gval rect{fill:var(--green-soft);stroke:var(--green);stroke-width:1.5}
+  .gval text{font:700 12px Menlo,monospace;text-anchor:middle;dominant-baseline:central;fill:#166534}
+
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend span::before{content:"";display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:2px solid}
+  .lg-cur::before{background:var(--amber-soft);border-color:var(--amber)!important}
+  .lg-num::before{background:var(--blue-soft);border-color:var(--blue)!important}
+  .lg-open::before{background:var(--purple-soft);border-color:var(--purple)!important}
+  .lg-done::before{background:var(--gray-soft);border-color:var(--gray)!important}
+  .lg-group::before{background:var(--green-soft);border-color:var(--green)!important}
+
+  pre.code{margin:0;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;counter-reset:ln;overflow-x:auto}
+  pre.code div{padding:0 8px 0 0;border-left:4px solid transparent;border-radius:3px;white-space:pre;transition:background .2s;min-height:1.55em}
+  pre.code div::before{counter-increment:ln;content:counter(ln);display:inline-block;width:28px;text-align:right;margin-right:12px;color:#c0b9ae}
+  pre.code div.hl{background:var(--amber-soft);border-left-color:var(--amber)}
+  .kw{color:#7c3aed}.fn{color:#0369a1}.ty{color:#0f766e}.nu{color:#c2410c}.st{color:#15803d}
+
+  .msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a;font-size:15px;min-height:66px;line-height:1.45}
+  .idea{margin-top:14px;font-size:13.5px;line-height:1.5;color:#57534e;background:#faf8f4;border-radius:8px;padding:10px 12px}
+  .idea p{margin:0 0 6px}
+  .idea p:last-child{margin:0}
+  .cx{margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cxrow{display:grid;grid-template-columns:56px 64px 1fr;gap:10px;align-items:baseline;padding:8px 12px;font-size:13.5px}
+  .cxrow + .cxrow{border-top:1px solid var(--line)}
+  .cxk{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .cxv{font:700 15px Menlo,monospace;color:#7c3aed}
+  .cxw{color:#57534e;line-height:1.45}
+
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .vars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .var{border-radius:10px;padding:6px 10px;border:2px solid var(--line);background:#faf8f4;min-width:0}
+  .var .k{font:12px Menlo,monospace;color:var(--muted)}
+  .var .v{font:700 20px Menlo,monospace;white-space:pre}
+  .var.chg{border-color:var(--amber);background:var(--amber-soft)}
+  .cmp{margin-top:12px;font-size:14px;font-family:Menlo,monospace;padding:8px 10px;border-radius:8px;background:#faf8f4;white-space:pre-wrap;min-height:36px}
+  .cmp .yes{color:var(--green);font-weight:700}
+  .cmp .no{color:#78716c;font-weight:700}
+  .empty{color:var(--muted);font-style:italic;font-size:14px}
+  .expr{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-height:44px;font:700 17px Menlo,monospace}
+  .expr .t{min-width:34px;height:36px;padding:0 8px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:2px solid var(--line);background:#faf8f4}
+  .expr .saved{background:var(--purple-soft);border-color:var(--purple);color:#6d28d9}
+  .expr .res{background:var(--green-soft);border-color:var(--green);color:#166534}
+  .expr .n{background:var(--blue-soft);border-color:var(--blue)}
+  .expr .wait{border-style:dashed;color:#a8a29e;background:#fff}
+  .expr .op{color:#57534e;padding:0 2px} .expr .op.s{color:#6d28d9}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .vars2{grid-template-columns:repeat(2,1fr)}
+  .stack{display:flex;flex-direction:column-reverse;gap:5px;min-height:42px}
+  .frame{font:700 14px Menlo,monospace;padding:6px 10px;border-radius:8px;background:var(--purple-soft);border:2px solid var(--purple);color:#6d28d9;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .frame.new{animation:pop .35s;box-shadow:0 0 0 4px #ddd6fe}
+  .frame.gone{background:#fff;border-style:dashed;opacity:.75}
+  .frame .st{font-weight:500;color:#78716c}
+  .answer{margin-top:12px;padding:8px 12px;border-radius:8px;font:700 14px Menlo,monospace;background:var(--green-soft);border:2px solid var(--green);color:#166534;animation:pop .4s;white-space:pre-wrap;overflow-wrap:anywhere}
+  @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:scale(1);opacity:1}}
+  @keyframes slide{from{transform:translateX(-26px);opacity:.2}to{transform:none;opacity:1}}
+
+  .controls{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{font:inherit;font-size:14px;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button:hover{background:#f3f0ea}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  input[type=range]{flex:1;min-width:160px}
+  input[type=text]{font:13px Menlo,monospace;padding:7px 10px;border-radius:8px;border:1px solid var(--line);width:260px}
+  select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line)}
+  .stepno{font-family:Menlo,monospace;font-size:13px;color:var(--muted);min-width:80px;text-align:right}
+  .hint{font-size:12px;color:var(--muted)}
+  .preset{font-size:12px;padding:4px 10px}
+  @media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.wrap{grid-template-columns:minmax(0,1fr)}.wrap{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>224. Basic Calculator — One pass, stack of (result, sign) for parentheses</h1>
+  <p>Keep a running total from left to right. At <code>(</code>, save the total and the sign in front, then start again from 0. At <code>)</code>, bring them back and add the inside as <b>one number</b>.</p>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <div class="panel">
+      <h2>String <code>s</code> <span class="plain">(deeper parentheses sit lower; · = a space)</span></h2>
+      <svg id="svg"></svg>
+      <div class="legend">
+        <span class="lg-cur">current ch</span>
+        <span class="lg-num">number being read</span>
+        <span class="lg-open">open ( waiting for its )</span>
+        <span class="lg-done">already read</span>
+        <span class="lg-group">value of finished parentheses</span>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="panel">
+      <h2>What the variables mean right now</h2>
+      <div class="expr" id="expr"></div>
+      <div class="cmp" id="cmp"></div>
+    </div>
+    <div class="two">
+      <div class="panel"><h2>Variables</h2><div class="vars vars2" id="vars"></div></div>
+      <div class="panel"><h2><code>stack</code> <span class="plain">(result, sign)</span></h2><div class="stack" id="stack"></div></div>
+    </div>
+    <div id="answer"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Code</h2>
+    <pre class="code" id="code"></pre>
+    <div class="idea">
+      <p><b>What goes on the stack?</b> Everything outside the parentheses that we'll need later: the total so far and the sign just before the <code>(</code>. In <code>10-(…)</code> that's <code>(10, -1)</code>.</p>
+      <p><b>When is a number added?</b> Only once it has ended, at the next <code>+</code>, <code>-</code> or <code>)</code>. The last number may have nothing after it, so the <code>return</code> line adds it.</p>
+      <p><b>A leading minus works by itself.</b> In <code>-5</code> or <code>(-5)</code>, <code>num</code> is still 0 when the <code>-</code> is read, so it becomes 0 − 5.</p>
+      <p><b>Why is left to right enough?</b> There are only <code>+</code> and <code>-</code>, so no operator has to go first. With <code>*</code> and <code>/</code> (problem 227) you'd need more.</p>
+    </div>
+    <div class="cx">
+      <div class="cxrow"><span class="cxk">Time</span><span class="cxv">O(n)</span>
+        <span class="cxw">n = len(s). Each character is read once and does O(1) work: update a number, a sign, or one push or pop. Best and worst case are the same.</span></div>
+      <div class="cxrow"><span class="cxk">Space</span><span class="cxv">O(n)</span>
+        <span class="cxw">The stack holds one entry per parenthesis that is still open, so it's O(d) for nesting depth d. Worst case, like <code>((((1))))</code>, d grows with n. With no parentheses it's O(1).</span></div>
+    </div>
+  </div>
+
+  <div class="panel controls">
+    <button id="reset" title="Reset">⏮</button>
+    <button id="prev" title="Previous (←)">◀ Prev</button>
+    <button id="play" class="primary" title="Play/Pause (space)">▶ Play</button>
+    <button id="next" title="Next (→)">Next ▶</button>
+    <input type="range" id="slider" min="0" value="0" aria-label="Step">
+    <span class="stepno" id="stepno"></span>
+    <select id="speed" aria-label="Speed">
+      <option value="1600">Slow</option>
+      <option value="1000" selected>Normal</option>
+      <option value="500">Fast</option>
+    </select>
+    <span style="flex-basis:100%;height:0"></span>
+    <label class="hint" for="input">s:</label>
+    <input type="text" id="input" value='"10-(4-(3+2))+6"'>
+    <button id="build">Run</button>
+    <span class="hint">Examples:</span>
+    <button class="preset" data-t='"1 + 1"'>#1 "1 + 1" (→ 2)</button>
+    <button class="preset" data-t='" 2-1 + 2 "'>#2 " 2-1 + 2 " (→ 3)</button>
+    <button class="preset" data-t='"(1+(4+5+2)-3)+(6+8)"'>#3 "(1+(4+5+2)-3)+(6+8)" (→ 23)</button>
+    <button class="preset" data-t='"-(3-8)"'>leading minus "-(3-8)" (→ 5)</button>
+    <span class="hint">· keys: ← → space</span>
+  </div>
+</div>
+
+<script>
+const CODE = [
+  `<span class="kw">from</span> typing <span class="kw">import</span> <span class="ty">Optional</span>`,
+  ``,
+  ``,
+  `<span class="kw">class</span> <span class="ty">Solution</span>:`,
+  `    <span class="kw">def</span> <span class="fn">calculate</span>(self, s: <span class="ty">str</span>) -&gt; <span class="ty">int</span>:`,
+  `        result = <span class="nu">0</span>`,
+  `        num = <span class="nu">0</span>`,
+  `        sign = <span class="nu">1</span>`,
+  `        stack: <span class="ty">list</span>[<span class="ty">tuple</span>[<span class="ty">int</span>, <span class="ty">int</span>]] = []`,
+  ``,
+  `        <span class="kw">for</span> ch <span class="kw">in</span> s:`,
+  `            <span class="kw">if</span> ch.<span class="fn">isdigit</span>():`,
+  `                num = num * <span class="nu">10</span> + <span class="fn">int</span>(ch)`,
+  `            <span class="kw">elif</span> ch <span class="kw">in</span> <span class="st">"+-"</span>:`,
+  `                result += sign * num`,
+  `                num = <span class="nu">0</span>`,
+  `                sign = <span class="nu">1</span> <span class="kw">if</span> ch == <span class="st">"+"</span> <span class="kw">else</span> -<span class="nu">1</span>`,
+  `            <span class="kw">elif</span> ch == <span class="st">"("</span>:`,
+  `                stack.<span class="fn">append</span>((result, sign))`,
+  `                result = <span class="nu">0</span>`,
+  `                sign = <span class="nu">1</span>`,
+  `            <span class="kw">elif</span> ch == <span class="st">")"</span>:`,
+  `                result += sign * num`,
+  `                num = <span class="nu">0</span>`,
+  `                prev, outer_sign = stack.<span class="fn">pop</span>()`,
+  `                result = prev + outer_sign * result`,
+  ``,
+  `        <span class="kw">return</span> result + sign * num`,
+];
+const $ = id => document.getElementById(id);
+const codeEl = $('code');
+codeEl.innerHTML = CODE.map(l => `<div>${l}</div>`).join('');
+
+const MAX = 30;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+let S = '', DEPTH = [], MAXD = 0, steps = [], idx = 0, timer = null;
+
+// Accepts only what the problem allows: whole numbers, + and -, parentheses, spaces, and a leading minus.
+function check(s) {
+  const toks = s.match(/\d+|[^\s\d]/g) || [];
+  let p = 0;
+  const bad = m => { throw new Error(m); };
+  function expr() {
+    if (toks[p] === '-') p++;
+    term();
+    while (toks[p] === '+' || toks[p] === '-') { p++; term(); }
+  }
+  function term() {
+    const t = toks[p++];
+    if (t === undefined) bad('the expression ends too early');
+    if (/^\d/.test(t)) return;
+    if (t !== '(') bad(`a number or ( was expected, but there is "${t}"`);
+    expr();
+    if (toks[p++] !== ')') bad('a ) is missing');
+  }
+  if (/[^\d+\-() ]/.test(s)) bad('only digits, +, -, parentheses and spaces are allowed');
+  if (!toks.length) bad('the expression is empty');
+  expr();
+  if (p < toks.length) bad(toks[p] === ')' ? 'there is an extra )' : `"${toks[p]}" needs a + or - before it`);
+}
+function parse(str) {
+  let t = str.trim().replace(/^s\s*=\s*/, '');
+  if (t.startsWith('"')) {
+    if (t.length < 2 || !t.endsWith('"')) throw new Error('the closing quote is missing');
+    t = t.slice(1, -1);
+  } else t = str;
+  if (t.length > MAX) throw new Error(`that's ${t.length} characters; the limit here is ${MAX}`);
+  check(t);
+  return t;
+}
+
+// Mirrors the Python line for line; one snapshot per meaningful step.
+function simulate(s) {
+  const out = [], stack = [], open = [], groups = [];
+  let result = 0, num = 0, sign = 1, k = -1, ns = null, mode = 'wait';   // ns: where the current number starts
+  const snap = (line, msg, extra = {}) => out.push({
+    line: [].concat(line), msg, k, result, num, sign, ns, mode, stack: stack.map(f => [...f]), open: [...open], groups: groups.map(g => ({...g})), ...extra
+  });
+  const sg = x => x === 1 ? '+' : '−';
+  const par = x => x < 0 ? `(${x})` : x;
+
+  snap([6, 7, 8, 9], `Start with a total of <b>0</b>, no number read yet, and a <b>+</b> sign. The stack is empty because we're not inside any parentheses.`);
+  for (k = 0; k < s.length; k++) {
+    const ch = s[k];
+    if (/\d/.test(ch)) {
+      if (ns === null) ns = k;
+      const was = num;
+      num = num * 10 + Number(ch); mode = 'num';
+      snap([12, 13], k > ns
+        ? `Another digit of the same number: ${was} × 10 + ${ch} = <b>${num}</b>.`
+        : `<b>${ch}</b> starts a number: <b>num = ${num}</b>. Don't add it yet, as more digits may follow.`, {calc: `num = ${was} * 10 + ${ch} = ${num}`});
+    } else if (ch === '+' || ch === '-') {
+      const was = result, had = mode;
+      result += sign * num;
+      const calc = `result = ${was} + ${par(sign)} * ${num} = ${result}`, n = num;
+      num = 0; ns = null; mode = 'closed';
+      snap([14, 15, 16], had === 'num'
+        ? `<b>${ch}</b> means the number before it has ended. Add it with its sign: ${was} ${sg(sign)} ${n} = <b>${result}</b>. Then reset num to 0.`
+        : had === 'closed'
+          ? `<b>${ch}</b> comes right after a <b>)</b>, which was already added. num is 0, so the total stays <b>${result}</b>.`
+          : `Nothing comes before this <b>${ch}</b>, so num is 0 and the total stays <b>${result}</b>. This is a leading minus: it works as 0 − ….`, {calc});
+      sign = ch === '+' ? 1 : -1; mode = 'wait';
+      snap(17, `Remember the sign for whatever comes next: <b>sign = ${sign}</b>.`);
+    } else if (ch === '(') {
+      stack.push([result, sign]); open.push(k);
+      snap([18, 19], `<b>(</b> opens a new calculation. Save what's outside for later: push <b>(${result}, ${sign})</b>, meaning "${result} ${sg(sign)} (…)".`, {pushed: true});
+      result = 0; sign = 1;
+      snap([20, 21], `Start again inside the parentheses: <b>result = 0, sign = 1</b>.`);
+    } else if (ch === ')') {
+      const was = result, had = mode, n = num;
+      result += sign * num;
+      const calc = `result = ${was} + ${par(sign)} * ${n} = ${result}`;
+      num = 0; ns = null; mode = 'closed';
+      const inner = result, a = open.pop();
+      groups.push({a, b: k, v: inner});
+      snap([22, 23, 24], (had === 'num'
+        ? `<b>)</b> ends the last number inside: ${was} ${sg(sign)} ${n} = <b>${inner}</b>.`
+        : `<b>)</b> comes right after another <b>)</b>, so num is 0 and nothing new is added.`) + ` The whole inside is worth <b>${inner}</b>.`, {calc, fresh: groups.length - 1});
+      const [prev, outer] = stack.pop();
+      snap(25, `Pop what was saved: the total before the parentheses was <b>${prev}</b>, with a <b>${sg(outer)}</b> in front.`, {popped: [prev, outer], calc: `prev, outer_sign = (${prev}, ${outer})`});
+      result = prev + outer * result;
+      snap(26, `Put them together: ${prev} ${sg(outer)} ${par(inner)} = <b>${result}</b>.` + (outer < 0 && inner < 0 ? ' Subtracting a negative adds.' : '') + ` The parentheses are finished.`, {calc: `result = ${prev} + ${par(outer)} * ${par(inner)} = ${result}`});
+    } else {
+      snap(11, `A space. None of the cases match, so nothing changes.`);
+    }
+  }
+  const ans = result + sign * num;
+  snap(28, mode === 'num'
+    ? `The string is finished, but the last number, <b>${num}</b>, was never added. ${result} ${sg(sign)} ${num} = <b>${ans}</b>.`
+    : `The string is finished. num is 0, so there's nothing left to add. Return <b>${ans}</b>.`, {final: true, ans, calc: `${result} + ${par(sign)} * ${num} = ${ans}`});
+  return out;
+}
+
+const W = 680;
+function layout() {
+  let d = 0;
+  DEPTH = [...S].map(c => c === '(' ? d++ : c === ')' ? --d : d);   // each ( and ) is drawn at the level outside it
+  MAXD = Math.max(...DEPTH, ...[...S].map((c, i) => c === '(' ? DEPTH[i] + 1 : 0));
+}
+function draw(s) {
+  const n = S.length, cw = Math.min(44, (W - 16) / n), box = cw - 4, ch = Math.min(box, 38), x0 = (W - cw * n) / 2;
+  const drop = MAXD ? Math.min(26, 130 / MAXD) : 0, top = 8, base = top + MAXD * drop + ch + 20, gh = 26;
+  const X = k => x0 + k * cw + cw / 2, Y = k => top + DEPTH[k] * drop;
+  const fs = Math.max(11, Math.min(18, box * 0.55));
+  let h = '';
+  [...S].forEach((c, k) => {
+    let cls = k < s.k || s.final ? 'done' : '';
+    if (s.open.includes(k)) cls = 'open';
+    if (s.ns !== null && k >= s.ns && k <= s.k && /\d/.test(c)) cls = 'num';
+    if (k === s.k && !s.final) cls = 'cur';
+    h += `<g class="cell ${cls}"><rect x="${X(k) - box / 2}" y="${Y(k)}" width="${box}" height="${ch}" rx="6"/><text x="${X(k)}" y="${Y(k) + ch / 2 + 1}" font-size="${fs}">${c === ' ' ? '·' : c === '-' ? '−' : c}</text></g>`;
+    h += `<text class="ix" x="${X(k)}" y="${base - 6}">${k}</text>`;
+  });
+  s.groups.forEach(g => {                       // inner parentheses nearest the string, outer ones below
+    const y = base + 6 + (MAXD - 1 - DEPTH[g.a]) * gh, l = X(g.a) - box / 2 + 2, r = X(g.b) + box / 2 - 2, m = (l + r) / 2, tw = String(g.v).length * 7.5 + 14;
+    h += `<path class="group" d="M${l} ${y - 4}V${y + 7}H${r}V${y - 4}"/><g class="gval"><rect x="${m - tw / 2}" y="${y - 2}" width="${tw}" height="18" rx="9"/><text x="${m}" y="${y + 8}">${g.v}</text></g>`;
+  });
+  $('svg').setAttribute('viewBox', `0 0 ${W} ${base + Math.max(MAXD * gh, 0) + 6}`);
+  $('svg').innerHTML = h;
+}
+
+function render() {
+  const s = steps[idx], p = steps[idx - 1];
+  [...codeEl.children].forEach((d, k) => d.classList.toggle('hl', s.line.includes(k + 1)));
+  $('msg').innerHTML = s.msg;
+  draw(s);
+
+  // the saved outer totals, then the current one
+  const op = (x, c = '') => `<span class="op ${c}">${x === 1 ? '+' : '−'}</span>`;
+  const t = (c, v) => `<span class="t ${c}">${v}</span>`;
+  const shown = s.popped ? [...s.stack, s.popped] : s.stack;
+  let e = shown.map(f => t('saved', f[0]) + op(f[1], 's') + '<span class="op s">(</span>').join('');
+  if (s.final) e = t('res', s.ans);
+  else {
+    // right after a push, result and sign still hold the outer values that were just saved
+    e += s.pushed ? t('wait', '…') : t('res', s.result) + (s.mode === 'closed' ? '' : op(s.sign) + (s.mode === 'num' ? t('n', s.num) : t('wait', '…')));
+    if (s.popped) e += '<span class="op s">)</span>';
+  }
+  $('expr').innerHTML = e;
+  $('cmp').innerHTML = s.calc ? esc(s.calc) : '<span class="empty">no calculation on this line</span>';
+
+  const vars = [
+    ['ch', x => x.final || x.k < 0 ? '–' : `"${S[x.k]}"`],
+    ['num', x => x.num], ['sign', x => x.sign], ['result', x => x.result],
+  ];
+  $('vars').innerHTML = vars.map(([k, f]) => `<div class="var ${p && f(p) !== f(s) ? 'chg' : ''}"><div class="k">${k}</div><div class="v">${esc(f(s))}</div></div>`).join('');
+
+  const frame = (f, c) => `<div class="frame ${c}"><span>(${f[0]}, ${f[1]})</span><span class="st">${c === 'gone' ? 'popped' : `${f[0]} ${f[1] === 1 ? '+' : '−'} (…)`}</span></div>`;
+  const fr = s.stack.map((f, k) => frame(f, s.pushed && k === s.stack.length - 1 ? 'new' : ''));
+  if (s.popped) fr.push(frame(s.popped, 'gone'));
+  $('stack').innerHTML = fr.join('') || '<span class="empty">empty</span>';
+  $('answer').innerHTML = s.final ? `<div class="answer" style="margin-top:0">return ${s.ans}</div>` : '';
+
+  $('slider').value = idx;
+  $('stepno').textContent = `${idx + 1} / ${steps.length}`;
+}
+
+function go(k) { idx = Math.max(0, Math.min(steps.length - 1, k)); render(); }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = '▶ Play'; }
+function play() {
+  if (idx >= steps.length - 1) go(0);
+  $('play').textContent = '⏸ Pause';
+  timer = setInterval(() => { if (idx >= steps.length - 1) stop(); else go(idx + 1); }, +$('speed').value);
+}
+function load() {
+  stop();
+  let t;
+  try { t = parse($('input').value); }
+  catch (e) {
+    $('msg').innerHTML = `<b style="color:var(--red)">Couldn't read the input:</b> ${esc(e.message)}. Use the form <code>"1-(2+3)"</code>.`;
+    return;
+  }
+  S = t;
+  layout();
+  steps = simulate(S);
+  $('slider').max = steps.length - 1;
+  go(0);
+}
+
+$('prev').onclick = () => { stop(); go(idx - 1); };
+$('next').onclick = () => { stop(); go(idx + 1); };
+$('reset').onclick = () => { stop(); go(0); };
+$('play').onclick = () => timer ? stop() : play();
+$('slider').oninput = e => { stop(); go(+e.target.value); };
+$('speed').onchange = () => { if (timer) { stop(); play(); } };
+$('build').onclick = load;
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => { $('input').value = b.dataset.t; load(); });
+$('input').onkeydown = e => { if (e.key === 'Enter') load(); };
+document.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') e.target.blur(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type === 'text')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
+});
+load();
+</script>
+</body>
+</html>

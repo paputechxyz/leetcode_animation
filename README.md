@@ -2,7 +2,7 @@
 
 Step-by-step animations of Python solutions to LeetCode problems. Watch the data structure change while the matching line of code lights up.
 
-There are 44 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
+There are 45 animations so far, plus one system design write-up. Each is a single HTML file with nothing to install.
 
 ## Getting started
 
@@ -149,6 +149,7 @@ Some problems have more than one solution. [46](permutations.html), [98](validat
 
 | # | Problem | Technique |
 |---|---|---|
+| 224 | [Basic Calculator](basic-calculator.html) | One pass, stack of (result, sign) for parentheses |
 | ★ | [Flatten a Nested List (iterative)](flatten-nested-list-iterative.html) | Iterative stack + reversed() |
 
 ### Simulation
